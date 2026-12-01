@@ -1,14 +1,14 @@
 """Match the original simulator's hide-both policy for colliding body names."""
 
 
-def visible_labels(rectangles, selected=None):
+def visible_labels(rectangles, selected=None, default=0):
     """Return visible body IDs for {ID: (left, top, width, height)} screen rectangles.
 
     Every colliding label is suppressed, even if its partner is suppressed too.
-    Preserve the selected body's name; use the Sun (ID 0) when none is selected.
+    Preserve the selected body's name; use the configured primary body otherwise.
     Recomputing from all candidates each frame restores names when zooming in.
     """
-    priority = 0 if selected is None else selected
+    priority = default if selected is None else selected
     hidden = set()
     items = list(rectangles.items())
     for offset, (first, a) in enumerate(items):

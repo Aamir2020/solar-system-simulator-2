@@ -10,21 +10,23 @@ Point sizes retain visibility and solar dominance rather than model exposure.
 """
 import numpy as np
 
-from ..data.catalog import AU, BODIES
+from ..data.catalog import (
+    AU,
+    BODIES,
+    PHOTOMETRIC_REFERENCE_INDEX,
+    PRIMARY_LIGHT_INDEX,
+)
 
-POINT_COLORS = ('#ffffff', '#e5ded4', '#fff6e5', '#b8d9ff', '#f0ad83',
-                '#f4e9cf', '#eee0b9', '#bcdcd6', '#b4d4d7')
-POINT_RADII = np.array([3., .85, 1.3, 1.05, 1., 1.2, 1., .8, .8])
-# Slightly exaggerated display shells keep thin atmospheric limbs resolvable.
-# Values are body index: (sRGB color, shell radius multiplier, optical strength).
+POINT_COLORS = tuple(body.point_color for body in BODIES)
+POINT_RADII = np.array([body.point_radius for body in BODIES])
+# Compatibility views derived from the catalog; the catalog is authoritative.
 ATMOSPHERES = {
-    2: ('#e6c98f', 1.035, .42),
-    3: ('#5aafff', 1.030, .58),
-    4: ('#d98b62', 1.018, .16),
+    index: (body.atmosphere.color, body.atmosphere.radius_scale, body.atmosphere.strength)
+    for index, body in enumerate(BODIES) if body.atmosphere is not None
 }
-# V-band geometric albedos from JPL Solar System Dynamics. The Sun emits rather
-# than reflects visible light, so its entry is deliberately not used.
-GEOMETRIC_ALBEDOS = np.array([0., .106, .65, .367, .15, .52, .47, .51, .41])
+GEOMETRIC_ALBEDOS = np.array([body.geometric_albedo for body in BODIES])
+REFLECTIVE_INDICES = np.array(
+    [index for index, body in enumerate(BODIES) if not body.emissive], dtype=int)
 TEXTURE_FADE_START = 6.
 TEXTURE_FADE_END = 16.
 MINIMUM_POINT_BRIGHTNESS = .08
@@ -38,7 +40,7 @@ def apparent_radii(physical_radii, depths, focal, physical=False):
     radii = physical_radii.copy()
     if not physical:
         reference_distance = 5*AU / (2*np.tan(np.pi/8))
-        sizes = np.array([18., 4., 6., 6.5, 5., 11., 10., 8., 8.])
+        sizes = np.array([body.display_size for body in BODIES])
         pixels = sizes*np.minimum(np.sqrt(reference_distance/np.maximum(depths, 1.)), 2.4)
         radii = np.maximum(radii, pixels*np.maximum(depths, 0)/focal)
     return radii
@@ -62,26 +64,26 @@ def reflected_fluxes(positions, observer):
     """Planet flux relative to a full Earth, with both distances equal to one AU."""
     positions = np.asarray(positions, dtype=float)
     observer = np.asarray(observer, dtype=float)
-    planets = positions[1:]
-    to_sun = positions[0]-planets
-    to_observer = observer-planets
-    sun_distances = np.maximum(np.linalg.norm(to_sun, axis=1), 1.)
+    reflectors = positions[REFLECTIVE_INDICES]
+    to_light = positions[PRIMARY_LIGHT_INDEX]-reflectors
+    to_observer = observer-reflectors
+    light_distances = np.maximum(np.linalg.norm(to_light, axis=1), 1.)
     observer_distances = np.maximum(np.linalg.norm(to_observer, axis=1), 1.)
-    cosine = np.einsum('ij,ij->i', to_sun, to_observer)/(sun_distances*observer_distances)
+    cosine = np.einsum('ij,ij->i', to_light, to_observer)/(light_distances*observer_distances)
     phase = lambert_phase(np.arccos(np.clip(cosine, -1, 1)))
-    radii = np.array([body.radius for body in BODIES[1:]])
-    earth_radius = BODIES[3].radius
-    earth_albedo = GEOMETRIC_ALBEDOS[3]
-    return (GEOMETRIC_ALBEDOS[1:]/earth_albedo * (radii/earth_radius)**2 *
-            (AU/sun_distances)**2 * (AU/observer_distances)**2 * phase)
+    radii = np.array([BODIES[index].radius for index in REFLECTIVE_INDICES])
+    reference = BODIES[PHOTOMETRIC_REFERENCE_INDEX]
+    albedos = GEOMETRIC_ALBEDOS[REFLECTIVE_INDICES]
+    return (albedos/reference.geometric_albedo * (radii/reference.radius)**2 *
+            (AU/light_distances)**2 * (AU/observer_distances)**2 * phase)
 
 
 def point_brightness(positions, observer, enhanced=True):
     """Tone-map physical flux, optionally retaining a navigation visibility floor."""
     levels = np.ones(len(BODIES))
     minimum = MINIMUM_POINT_BRIGHTNESS if enhanced else 0.
-    levels[1:] = np.clip(reflected_fluxes(positions, observer)**.25,
-                         minimum, MAXIMUM_PLANET_BRIGHTNESS)
+    levels[REFLECTIVE_INDICES] = np.clip(
+        reflected_fluxes(positions, observer)**.25, minimum, MAXIMUM_PLANET_BRIGHTNESS)
     return levels
 
 
@@ -91,21 +93,21 @@ def exposure_target(camera, positions, width, height, automatic=True, compensati
     if automatic:
         base = 1.4
         if positions is not None:
-            to_sun = np.asarray(positions[0], dtype=float) - camera.eye
-            distance = max(float(np.linalg.norm(to_sun)), BODIES[0].radius*1.000001)
-            direction = to_sun/distance
+            light = BODIES[PRIMARY_LIGHT_INDEX]
+            to_light = np.asarray(positions[PRIMARY_LIGHT_INDEX], dtype=float) - camera.eye
+            distance = max(float(np.linalg.norm(to_light)), light.radius*1.000001)
+            direction = to_light/distance
             separation = np.arccos(np.clip(np.dot(-camera.basis[2], direction), -1., 1.))
             half_vertical = camera.fov/2
             half_horizontal = np.arctan(np.tan(half_vertical)*width/max(height, 1))
             half_diagonal = np.arctan(np.hypot(np.tan(half_vertical),
                                                np.tan(half_horizontal)))
-            angular_radius = np.arcsin(np.clip(BODIES[0].radius/distance, 0., 1.))
+            angular_radius = np.arcsin(np.clip(light.radius/distance, 0., 1.))
             edge = angular_radius + .12
             visible = np.clip((half_diagonal+edge-separation)/edge, 0., 1.)
             visible = visible**2*(3-2*visible)
             focal = height/(2*np.tan(half_vertical))
-            projected = focal*BODIES[0].radius / np.sqrt(max(
-                distance**2-BODIES[0].radius**2, 1.))
+            projected = focal*light.radius / np.sqrt(max(distance**2-light.radius**2, 1.))
             glare = (projected/6)**.8
             base /= 1 + visible*glare
     return float(np.clip(base*2**compensation, MINIMUM_EXPOSURE, MAXIMUM_EXPOSURE))

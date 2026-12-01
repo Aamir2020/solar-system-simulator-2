@@ -7,7 +7,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
 
-from ..data.catalog import AU, BODIES
+from ..data.catalog import AU, BODIES, PRIMARY_LIGHT_INDEX
 from ..theme import COLORS
 from .appearance import adapt_exposure, exposure_target
 from .camera import Camera, pick_body
@@ -32,7 +32,7 @@ class Viewport(QOpenGLWidget):
         self.snapshot = self.previous = None
         self.positions = None
         self.render_elapsed = 0.
-        self.selection = 0
+        self.selection = PRIMARY_LIGHT_INDEX
         self.follow = False
         self.hover = None
         self.labels = self.trails = self.stars = self.effects = True
@@ -129,7 +129,8 @@ class Viewport(QOpenGLWidget):
             self.focus_body(self.selection)
         else:
             span = {'Inner system': 5, 'Outer system': 72, 'Whole system': 78}[name]
-            center = self.positions[0] if self.positions is not None else [0, 0, 0]
+            center = (self.positions[PRIMARY_LIGHT_INDEX]
+                      if self.positions is not None else [0, 0, 0])
             self.camera.perspective()
             self.camera.preset(center, span * AU)
 
@@ -247,19 +248,19 @@ class Viewport(QOpenGLWidget):
                 candidates[i] = (text, rect)
             self._visible_labels = visible_labels(
                 {i: (rect.x(), rect.y(), rect.width(), rect.height())
-                 for i, (_, rect) in candidates.items()}, self.selection)
+                for i, (_, rect) in candidates.items()}, self.selection, PRIMARY_LIGHT_INDEX)
             for i in order:
                 if i not in self._visible_labels:
                     continue
                 text, rect = candidates[i]
-                priority = 0 if self.selection is None else self.selection
+                priority = PRIMARY_LIGHT_INDEX if self.selection is None else self.selection
                 painter.setPen(QColor(COLORS['text'] if i==priority else COLORS['secondary']))
                 painter.drawText(rect, Qt.AlignmentFlag.AlignVCenter, text)
         painter.setPen(QColor(COLORS['muted']))
         painter.drawText(22, 30, 'SOLAR SYSTEM SIMULATOR')
         if self.snapshot is not None and not self.paused:
             painter.drawText(22, 50, f'Achieved {self.snapshot.achieved_rate / 86400:,.1f} simulated days / second')
-        radii = 'Physical radii' if self.effective_physical else 'Enlarged planet radii'
+        radii = 'Physical radii' if self.effective_physical else 'Enlarged body radii'
         visibility = 'Realistic visibility' if self.visibility == 'realistic' else 'Enhanced visibility'
         mode = ('Top-down view' if abs(self.camera.pitch-math.pi/2) < 1e-6 else '3D view')
         mode += ' · ' + visibility + ' · ' + radii

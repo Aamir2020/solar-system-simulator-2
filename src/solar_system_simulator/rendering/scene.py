@@ -66,7 +66,7 @@ def pick_sphere(camera, positions, radii, point, width, height):
 
 
 def orbit_trail(history, centers):
-    """Keep the newest revolution about the moving Sun, avoiding stacked old laps."""
+    """Keep the newest revolution about a moving parent, avoiding stacked old laps."""
     if len(history) < 3:
         return history
     relative = history - centers

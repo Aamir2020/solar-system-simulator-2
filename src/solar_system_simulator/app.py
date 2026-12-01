@@ -25,9 +25,14 @@ def main(argv=None):
         parser.error('Steps must be nonnegative and dt must be positive.')
     if args.check_assets:
         from importlib.resources import files
+
+        from .data.catalog import BODY_TEXTURE_NAMES
         from .rendering.textures import image_data, texture_manifest
         try:
             manifest = texture_manifest()
+            missing = BODY_TEXTURE_NAMES - manifest.keys()
+            if missing:
+                raise ValueError('Missing catalog textures: ' + ', '.join(sorted(missing)))
             for name in manifest:
                 image_data(name)
             root = files('solar_system_simulator')

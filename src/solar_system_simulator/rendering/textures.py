@@ -26,13 +26,13 @@ def image_data(body_name, max_size=None):
     return (image.width(), image.height()), bytes(image.constBits())
 
 
-def load_texture(context, name, max_size=None):
+def load_texture(context, name, max_size=None, repeat_x=True):
     import moderngl
     limit = min(max_size or 8192, context.info['GL_MAX_TEXTURE_SIZE'])
     size, pixels = image_data(name, max_size=limit)
     texture = context.texture(size, 4, pixels, alignment=1)
     try:
-        texture.repeat_x = name != 'Saturn rings'
+        texture.repeat_x = repeat_x
         texture.repeat_y = False
         texture.build_mipmaps()
         texture.filter = (moderngl.LINEAR_MIPMAP_LINEAR, moderngl.LINEAR)
@@ -46,7 +46,7 @@ def load_body_textures(context):
     textures = []
     try:
         for body in BODIES:
-            textures.append(load_texture(context, body.name))
+            textures.append(load_texture(context, body.texture))
     except Exception:
         for texture in textures:
             texture.release()

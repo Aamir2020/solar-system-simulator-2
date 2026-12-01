@@ -4,15 +4,14 @@ from hashlib import sha256
 from importlib.resources import files
 from unittest.mock import patch
 
-from solar_system_simulator.data.catalog import BODIES
+from solar_system_simulator.data.catalog import BODIES, BODY_TEXTURE_NAMES
 from solar_system_simulator.rendering.textures import image_data, texture_manifest
 
 
 class TextureAssetTests(unittest.TestCase):
     def test_every_body_has_its_original_attributed_image(self):
         manifest = texture_manifest()
-        self.assertEqual(set(manifest), {body.name for body in BODIES} |
-                         {'Sky', 'Earth night', 'Earth clouds', 'Saturn rings'})
+        self.assertEqual(set(manifest), BODY_TEXTURE_NAMES | {'Sky'})
         directory = files('solar_system_simulator').joinpath('assets/textures')
         for name, entry in manifest.items():
             with self.subTest(body=name):
@@ -91,7 +90,6 @@ class TextureRenderingTests(unittest.TestCase):
         from scripts.benchmark_physics import load_scenario
         from solar_system_simulator.data.catalog import DAY
         from solar_system_simulator.rendering.camera import Camera
-        from solar_system_simulator.rendering.geometry import SIDEREAL_ROTATION_DAYS
         state = load_scenario().state
         original = state.positions.copy()
         camera = Camera()
@@ -99,7 +97,7 @@ class TextureRenderingTests(unittest.TestCase):
         camera.center = state.positions[index].copy()
         camera.span = BODIES[index].radius*4
         options = {'physical': True, 'effects': False, 'stars': False}
-        period = abs(SIDEREAL_ROTATION_DAYS[index])*DAY
+        period = abs(BODIES[index].rotation_days)*DAY
         initial = self.draw(camera, state.positions, elapsed=0, **options)
         quarter = self.draw(camera, state.positions, elapsed=period/4, **options)
         complete = self.draw(camera, state.positions, elapsed=period, **options)

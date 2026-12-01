@@ -68,9 +68,16 @@ manual mode uses the compensation without automatic solar adjustment. Screenshot
 pixels and metadata preserve the exposure visible in the viewport.
 
 Cast shadows compare the apparent discs of the finite-size Sun and every
-intervening planet for each rendered fragment. Full overlap creates an umbra;
+intervening body for each rendered fragment. Full overlap creates an umbra;
 partial overlap creates a smoothly varying penumbra, matching [NASA's eclipse
 geometry](https://science.nasa.gov/eclipses/geometry/). These shadows affect
 surfaces, Earth night lights, atmospheres, and Saturn's rings. Saturn's textured
 ring opacity also attenuates sunlight reaching the planet. Shadow calculations
 are visual only and never modify the N-body state.
+
+All per-body appearance choices are read from the central body catalog rather
+than inferred from list position. The same record supplies texture layers,
+point-light appearance, rotation, atmosphere, rings, hierarchy, and whether the
+body emits or reflects light. The renderer considers as many as 64 of the
+largest apparent occluders per body, allowing moons and dwarf planets to be
+added without the original eight-occluder ceiling.

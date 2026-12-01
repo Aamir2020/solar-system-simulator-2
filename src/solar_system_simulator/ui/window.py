@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import APP_NAME
-from ..data.catalog import AU, BODIES, DAY
+from ..data.catalog import AU, BODIES, DAY, PRIMARY_LIGHT_INDEX
 from ..data.horizons import Cancelled, HorizonsClient, HorizonsError
 from ..physics.runner import SimulationRunner
 from ..physics.system import DEFAULT_DT
@@ -64,7 +64,7 @@ class MainWindow(QMainWindow):
         self.view.selected.connect(self._select_from_view)
         self.view.followed.connect(self._follow_changed)
         self.view.graphics_error.connect(self._graphics_error)
-        self.body_list.setCurrentRow(0)
+        self.body_list.setCurrentRow(PRIMARY_LIGHT_INDEX)
         self._restore_settings()
         self._show_source()
         self._set_data_controls(False)
@@ -118,7 +118,7 @@ class MainWindow(QMainWindow):
         column.setContentsMargins(16,22,16,18)
         column.addWidget(label('EXPLORER', 'eyebrow'))
         self.search = QLineEdit()
-        self.search.setPlaceholderText('Find a planet…')
+        self.search.setPlaceholderText('Find a body…')
         self.search.setAccessibleName('Search celestial bodies')
         self.search.textChanged.connect(self._filter_bodies)
         column.addWidget(self.search)
@@ -161,7 +161,7 @@ class MainWindow(QMainWindow):
         column.setContentsMargins(22,22,22,18)
         column.setSpacing(12)
         column.addWidget(label('BODY INSPECTOR', 'eyebrow'))
-        self.body_name = label('Sun', 'title')
+        self.body_name = label(BODIES[PRIMARY_LIGHT_INDEX].name, 'title')
         column.addWidget(self.body_name)
         self.metrics = {}
         for key in ('Mass','Radius','Speed · barycentric','Distance from Sun',
@@ -176,7 +176,7 @@ class MainWindow(QMainWindow):
         self.toggles = {}
         for title, attribute in [('Body labels','labels'),('Orbit trails','trails'),
                                   ('Star skybox','stars'),('Lighting, clouds & rings','effects'),
-                                  ('Physical planet radii','physical'),
+                                  ('Physical body radii','physical'),
                                   ('Auto exposure','auto_exposure')]:
             check = QCheckBox(title)
             check.setChecked(getattr(self.view,attribute))
@@ -283,7 +283,7 @@ class MainWindow(QMainWindow):
         self.cancel_button.setVisible(False)
         row.addWidget(self.cancel_button)
         self.progress = QProgressBar()
-        self.progress.setRange(0,9)
+        self.progress.setRange(0, len(BODIES))
         self.progress.setTextVisible(False)
         self.progress.setMaximumWidth(85)
         self.progress.hide()
@@ -517,7 +517,7 @@ class MainWindow(QMainWindow):
         if snapshot is not None:
             position = snapshot.positions[index]
             values = {'Speed · barycentric': f'{np.linalg.norm(snapshot.velocities[index])/1000:,.3f} km/s',
-                      'Distance from Sun': f'{np.linalg.norm(position-snapshot.positions[0])/AU:,.5f} AU',
+                      'Distance from Sun': f'{np.linalg.norm(position-snapshot.positions[PRIMARY_LIGHT_INDEX])/AU:,.5f} AU',
                       'X · barycentric': f'{position[0]/AU:+,.6f} AU',
                       'Y · barycentric': f'{position[1]/AU:+,.6f} AU',
                       'Z · barycentric': f'{position[2]/AU:+,.6f} AU'}
@@ -577,7 +577,7 @@ class MainWindow(QMainWindow):
             'SIMULATION\nSpace: play/pause · N: one step · R: restart\nCtrl+S: screenshot · F1: help\n\n'
             'SCIENCE\nNewtonian pairwise gravity and kick–drift–kick leapfrog. '
             'Three-dimensional physics and perspective rendering; '
-            'no moons, collisions, or relativity. Planet textures rotate from elapsed '
+            'no moons, collisions, or relativity. Body textures rotate from elapsed '
             'simulation time using sidereal periods. '
             'The default timestep is one hour. Larger steps trade accuracy for speed.\n\n'
             'NASA initializes the state; subsequent motion is integrated locally. '
@@ -586,7 +586,7 @@ class MainWindow(QMainWindow):
             'Realistic visibility removes the brightness floor and uses physical radii.\n\n'
             'Auto exposure dims the sky near the Sun and brightens dark views. The exposure '
             'slider adds or removes photographic stops in either automatic or manual mode.\n\n'
-            'Planets cast finite-Sun umbra and penumbra shadows. Saturn and its rings '
+            'Bodies cast finite-Sun umbra and penumbra shadows. Saturn and its rings '
             'cast shadows on each other. These effects are visual only.\n\n'
             'IMAGE CREDITS\nPlanet, Sun, Earth cloud/night, Saturn ring and Milky Way sky maps: '
             'Solar System Scope / INOVE. Unmodified source images, CC BY 4.0. '

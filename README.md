@@ -61,6 +61,8 @@ python -m unittest discover -s tests -v
 ```
 
 See [physics accuracy](docs/physics-accuracy.md) for the timestep comparison and benchmark command.
+Body physics, NASA identifiers, hierarchy, textures, rotation, photometry, atmospheres,
+and rings are defined in one [body catalog](docs/body-catalog.md).
 
 ## Credits
 

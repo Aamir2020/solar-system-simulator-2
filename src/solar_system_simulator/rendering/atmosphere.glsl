@@ -12,7 +12,8 @@ uniform bool shadows;
 uniform vec3 sun_center;
 uniform float sun_radius;
 uniform int occluder_count;
-uniform vec4 occluders[8];
+const int MAX_SHADOW_OCCLUDERS = 64;
+uniform vec4 occluders[MAX_SHADOW_OCCLUDERS];
 const float PI = 3.141592653589793;
 
 float circle_overlap(float a, float b, float distance) {
@@ -31,7 +32,7 @@ float solar_visibility() {
     float sun_angle = asin(clamp(sun_radius/sun_distance, 0., 1.));
     vec3 sun_direction = to_sun/sun_distance;
     float visibility = 1.;
-    for (int i = 0; i < 8; ++i) {
+    for (int i = 0; i < MAX_SHADOW_OCCLUDERS; ++i) {
         if (i >= occluder_count) break;
         vec3 to_occluder = occluders[i].xyz - view_pos;
         float occluder_distance = length(to_occluder);

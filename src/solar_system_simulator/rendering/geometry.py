@@ -1,21 +1,7 @@
 """Meshes and deterministic body orientation from elapsed simulation time."""
 import numpy as np
 
-from ..data.catalog import DAY
-
-# The Sun uses NASA's adopted period at 16 degrees latitude. Planet values are
-# signed JPL sidereal periods; retrograde direction is represented by the two
-# rotation axes whose obliquity exceeds 90 degrees.
-# https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html
-# https://ssd.jpl.nasa.gov/planets/phys_par.html
-SIDEREAL_ROTATION_DAYS = np.array([
-    25.38, 58.6462, -243.018, .99726968, 1.02595676,
-    .41354, .44401, -.71833, .67125,
-])
-AXIAL_TILTS_DEGREES = np.array([7.25, .03, 177.4, 23.4, 25.2, 3.1, 26.7, 97.8, 28.3])
-# A small illustrative eastward drift separates the static cloud map from the
-# surface. Weather is not modeled; this only avoids clouds being painted to land.
-EARTH_CLOUD_ROTATION_DAYS = abs(SIDEREAL_ROTATION_DAYS[3]) * .96
+from ..data.catalog import BODIES, DAY
 
 
 def sphere_mesh(longitudes=128, latitudes=64):
@@ -40,10 +26,12 @@ def ring_mesh(segments=256, inner=1.24, outer=2.32):
     return np.array(vertices, dtype='f4'), indices.astype('u4')
 
 
-def axial_rotation(index, elapsed=0.):
+def axial_rotation(body, elapsed=0.):
     """Return illustrative axis tilt plus physical sidereal spin at ``elapsed``."""
-    tilt = np.radians(AXIAL_TILTS_DEGREES[index])
-    period = abs(SIDEREAL_ROTATION_DAYS[index]) * DAY
+    if isinstance(body, (int, np.integer)):
+        body = BODIES[body]
+    tilt = np.radians(body.axial_tilt_degrees)
+    period = abs(body.rotation_days) * DAY
     angle = np.remainder(2*np.pi*elapsed/period, 2*np.pi)
     ct, st = np.cos(tilt), np.sin(tilt)
     ca, sa = np.cos(angle), np.sin(angle)
@@ -52,8 +40,10 @@ def axial_rotation(index, elapsed=0.):
     return tilt_rotation @ spin_rotation
 
 
-def earth_cloud_offset(elapsed):
-    """Return cloud-map revolutions ahead of Earth's surface, wrapped for precision."""
-    surface_period = abs(SIDEREAL_ROTATION_DAYS[3]) * DAY
-    cloud_period = EARTH_CLOUD_ROTATION_DAYS * DAY
+def cloud_offset(body, elapsed):
+    """Return a body's cloud-map drift relative to its surface."""
+    if body.cloud_rotation_days is None:
+        return 0.
+    surface_period = abs(body.rotation_days) * DAY
+    cloud_period = abs(body.cloud_rotation_days) * DAY
     return float(np.remainder(elapsed/cloud_period - elapsed/surface_period, 1.))

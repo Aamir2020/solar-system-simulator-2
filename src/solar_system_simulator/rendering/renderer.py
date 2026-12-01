@@ -5,10 +5,10 @@ from importlib.resources import files
 import moderngl
 import numpy as np
 
-from ..data.catalog import BODIES
+from ..data.catalog import BODIES, PARENT_INDICES, PRIMARY_LIGHT_INDEX
 from ..theme import COLORS
-from .appearance import ATMOSPHERES, POINT_COLORS, point_brightness
-from .geometry import axial_rotation, earth_cloud_offset, ring_mesh, sphere_mesh
+from .appearance import POINT_COLORS, point_brightness
+from .geometry import axial_rotation, cloud_offset, ring_mesh, sphere_mesh
 from .scene import body_layout, orbit_trail, trail_vertices
 from .textures import load_texture
 
@@ -19,6 +19,25 @@ def shader(name):
 
 def rgb(color):
     return tuple(int(color[i:i+2], 16)/255 for i in (1, 3, 5))
+
+
+MAX_SHADOW_OCCLUDERS = 64
+
+
+def select_shadow_occluders(target, centers, radii, emissive, *, include_target=False,
+                            limit=MAX_SHADOW_OCCLUDERS):
+    """Choose the largest apparent non-emissive occluders without assuming catalog order."""
+    centers = np.asarray(centers)
+    radii = np.asarray(radii)
+    emissive = np.asarray(emissive, dtype=bool)
+    candidates = np.flatnonzero(~emissive)
+    if not include_target:
+        candidates = candidates[candidates != target]
+    if len(candidates) <= limit:
+        return candidates
+    distances = np.linalg.norm(centers[candidates] - centers[target], axis=1)
+    scores = radii[candidates] / np.maximum(distances, 1e-30)
+    return candidates[np.argsort(scores)[-limit:][::-1]]
 
 
 class SceneRenderer:
@@ -37,7 +56,11 @@ class SceneRenderer:
             self.atmosphere_sphere = self.mesh(
                 self.atmosphere, (atmosphere_vertices[:, :3].copy(), atmosphere_indices),
                 textured=False)
-            self.rings = self.mesh(self.body, ring_mesh())
+            self.ring_meshes = {
+                index: self.mesh(self.body, ring_mesh(
+                    inner=body.rings.inner_radius, outer=body.rings.outer_radius))
+                for index, body in enumerate(BODIES) if body.rings is not None
+            }
             quad = np.array([[-1,-1], [1,-1], [-1,1], [-1,1], [1,-1], [1,1]], dtype='f4')
             buffer = self.own(context.buffer(quad.tobytes()))
             self.background_vao = self.own(context.simple_vertex_array(self.background, buffer, 'in_pos'))
@@ -45,11 +68,18 @@ class SceneRenderer:
             self.trail_buffer = self.own(context.buffer(reserve=1500*6*6*4, dynamic=True))
             self.trail_vao = self.own(context.vertex_array(self.trail,
                 [(self.trail_buffer, '3f 2f 1f', 'in_pos', 'in_offset', 'in_age')]))
-            self.textures = [self.own(load_texture(context, body.name)) for body in BODIES]
+            surface_names = {body.texture for body in BODIES}
+            auxiliary_names = {
+                name for body in BODIES
+                for name in (body.night_texture, body.cloud_texture)
+                if name is not None
+            }
+            ring_names = {body.rings.texture for body in BODIES if body.rings is not None}
+            self.textures = {
+                name: self.own(load_texture(context, name, repeat_x=name not in ring_names))
+                for name in sorted(surface_names | auxiliary_names | ring_names)
+            }
             self.sky = self.own(load_texture(context, 'Sky', max_size=4096))
-            self.night = self.own(load_texture(context, 'Earth night'))
-            self.clouds = self.own(load_texture(context, 'Earth clouds'))
-            self.ring_texture = self.own(load_texture(context, 'Saturn rings'))
             self.body['surface_map'].value = 0
             self.body['night_map'].value = 1
             self.body['cloud_map'].value = 2
@@ -119,48 +149,68 @@ class SceneRenderer:
         program['log_far'].value = log_far
         program['effects'].value = effects
         program['shadows'].value = shadows
-        program['cloud_offset'].value = earth_cloud_offset(elapsed)
         program['exposure'].value = exposure
-        self.night.use(1)
-        self.clouds.use(2)
-        self.ring_texture.use(3)
         ctx.enable(moderngl.DEPTH_TEST)
         ctx.depth_func = '<='
 
         physical_radii = np.array([body.radius for body in BODIES])/camera.distance
+        emissive = np.array([body.emissive for body in BODIES])
 
         def shadow_uniforms(destination, index, include_target=False):
-            occluders = [body_index for body_index in range(1, len(BODIES))
-                         if include_target or body_index != index]
-            values = np.zeros((8, 4), dtype='f4')
+            occluders = select_shadow_occluders(
+                index, centers, physical_radii, emissive,
+                include_target=include_target)
+            values = np.zeros((MAX_SHADOW_OCCLUDERS, 4), dtype='f4')
             values[:len(occluders), :3] = centers[occluders]
             values[:len(occluders), 3] = physical_radii[occluders]
-            destination['sun_center'].value = tuple(centers[0])
-            destination['sun_radius'].value = float(physical_radii[0])
+            destination['sun_center'].value = tuple(centers[PRIMARY_LIGHT_INDEX])
+            destination['sun_radius'].value = float(physical_radii[PRIMARY_LIGHT_INDEX])
             destination['occluder_count'].value = len(occluders)
             destination['occluders'].write(values.tobytes())
 
-        def body_uniforms(index, kind):
-            rotation = axial_rotation(index, elapsed)
+        def bind_body_textures(body, surface_name):
+            self.textures[surface_name].use(0)
+            self.textures[body.night_texture or surface_name].use(1)
+            self.textures[body.cloud_texture or surface_name].use(2)
+            ring_name = body.rings.texture if body.rings is not None else surface_name
+            self.textures[ring_name].use(3)
+
+        def body_uniforms(index, is_ring=False):
+            body = BODIES[index]
+            rotation = axial_rotation(body, elapsed)
             program['center'].value = tuple(centers[index])
             program['radius'].value = float(layout.world_radii[index]/camera.distance)
             program['rotation'].write((camera.view_rotation @ rotation).T.astype('f4').tobytes())
-            light = positions[0] - positions[index]
+            light = positions[PRIMARY_LIGHT_INDEX] - positions[index]
             length = np.linalg.norm(light)
             light = light/length if length else np.array([0., 0., 1.])
             program['light_dir'].value = tuple(camera.view_rotation @ light)
             program['light_local'].value = tuple(rotation.T @ light)
-            program['kind'].value = kind
+            program['is_ring'].value = is_ring
+            program['emissive'].value = bool(body.emissive and not is_ring)
+            program['has_clouds'].value = bool(body.cloud_texture and not is_ring)
+            program['has_night_map'].value = bool(body.night_texture and not is_ring)
+            program['has_ring_shadow'].value = bool(body.rings and not is_ring)
+            program['has_ocean_specular'].value = bool(body.ocean_specular and not is_ring)
+            program['has_surface_rim'].value = bool(body.surface_rim and not is_ring)
+            program['surface_rim'].value = body.surface_rim or (0., 0., 0.)
+            ring = body.rings
+            program['ring_radii'].value = (
+                (ring.inner_radius, ring.outer_radius) if ring is not None else (0., 0.))
+            program['ring_opacity'].value = ring.opacity if ring is not None else 1.
+            program['ring_shadow_strength'].value = (
+                ring.shadow_strength if ring is not None else 0.)
+            program['cloud_offset'].value = cloud_offset(body, elapsed)
             program['opacity'].value = float(1 - layout.point_weights[index])
-            shadow_uniforms(program, index, include_target=kind == 9)
+            shadow_uniforms(program, index, include_target=is_ring)
+            bind_body_textures(body, ring.texture if is_ring else body.texture)
 
         for index in range(len(BODIES)):
             if layout.point_weights[index] >= 1:
                 continue
             if centers[index, 2] + layout.world_radii[index]/camera.distance <= 0:
                 continue
-            body_uniforms(index, index)
-            self.textures[index].use(0)
+            body_uniforms(index)
             self.sphere.render()
         ctx.fbo.depth_mask = False
         if effects:
@@ -169,23 +219,26 @@ class SceneRenderer:
             atmosphere['log_far'].value = log_far
             atmosphere['exposure'].value = exposure
             atmosphere['shadows'].value = shadows
-            for index, (color, scale, strength) in ATMOSPHERES.items():
+            for index, body in enumerate(BODIES):
+                if body.atmosphere is None:
+                    continue
                 opacity = float(1 - layout.point_weights[index])
                 if not opacity or not layout.visible[index]:
                     continue
-                rotation = axial_rotation(index, elapsed)
+                shell = body.atmosphere
+                rotation = axial_rotation(body, elapsed)
                 atmosphere['center'].value = tuple(centers[index])
                 atmosphere['radius'].value = float(
-                    layout.world_radii[index] / camera.distance * scale)
+                    layout.world_radii[index] / camera.distance * shell.radius_scale)
                 atmosphere['rotation'].write(
                     (camera.view_rotation @ rotation).T.astype('f4').tobytes())
-                atmosphere['kind'].value = index
-                light = positions[0] - positions[index]
+                atmosphere['is_ring'].value = False
+                light = positions[PRIMARY_LIGHT_INDEX] - positions[index]
                 length = np.linalg.norm(light)
                 light = light/length if length else np.array([0., 0., 1.])
                 atmosphere['light_dir'].value = tuple(camera.view_rotation @ light)
-                atmosphere['atmosphere_color'].value = rgb(color)
-                atmosphere['strength'].value = strength
+                atmosphere['atmosphere_color'].value = rgb(shell.color)
+                atmosphere['strength'].value = shell.strength
                 atmosphere['opacity'].value = opacity
                 shadow_uniforms(atmosphere, index)
                 self.atmosphere_sphere.render()
@@ -196,8 +249,9 @@ class SceneRenderer:
             self.trail['exposure'].value = exposure
             for index, body in enumerate(BODIES):
                 path = history[:, index]
-                if index:
-                    path = orbit_trail(path, history[:, 0])
+                parent = PARENT_INDICES[index]
+                if parent is not None:
+                    path = orbit_trail(path, history[:, parent])
                 vertices = trail_vertices(camera, path, width, height)
                 if not len(vertices):
                     continue
@@ -205,9 +259,9 @@ class SceneRenderer:
                 self.trail['color'].value = rgb(body.color)
                 self.trail_vao.render(vertices=len(vertices))
         if effects:
-            body_uniforms(6, 9)
-            self.ring_texture.use(0)
-            self.rings.render()
+            for index, rings in self.ring_meshes.items():
+                body_uniforms(index, is_ring=True)
+                rings.render()
         self.glow['viewport'].value = (width, height)
         self.glow['log_far'].value = log_far
         self.glow['effects'].value = effects
@@ -216,7 +270,8 @@ class SceneRenderer:
         # resolved bodies. The point pass also runs with decorative effects off.
         for index in np.argsort(layout.depths)[::-1]:
             weight = float(layout.point_weights[index])
-            if not layout.visible[index] or (weight == 0 and (index != 0 or not effects)):
+            body = BODIES[index]
+            if not layout.visible[index] or (weight == 0 and (not body.emissive or not effects)):
                 continue
             self.glow['center'].value = tuple(layout.points[index])
             self.glow['extent'].value = float(max(layout.disc_radii[index]*3.5,
@@ -228,7 +283,7 @@ class SceneRenderer:
             self.glow['light_color'].value = rgb(POINT_COLORS[index])
             self.glow['point_weight'].value = weight
             self.glow['core_radius'].value = float(layout.light_radii[index])
-            self.glow['is_sun'].value = bool(index == 0)
+            self.glow['is_sun'].value = body.emissive
             self.glow['brightness'].value = float(brightness[index])
             self.glow_vao.render()
         ctx.fbo.depth_mask = True
