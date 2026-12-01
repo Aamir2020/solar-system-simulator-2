@@ -209,12 +209,12 @@ class Viewport(QOpenGLWidget):
         self.ctx.viewport = (0, 0, round(w*dpr), round(h*dpr))
         history = None
         if self.trails and self.snapshot is not None and self.positions is not None:
-            history = trail_history(self.snapshot, self.render_elapsed, self.positions, self.trail_length)
+            history = trail_history(self.snapshot, self.render_elapsed, self.positions, 1500)
         self.renderer.draw(self.camera, self.positions, w, h, physical=self.effective_physical,
                            effects=self.effects, stars=self.stars,
                            sky_brightness=self.sky_brightness, history=history,
                            visibility=self.visibility, elapsed=self.render_elapsed,
-                           exposure=self.exposure)
+                           exposure=self.exposure, trail_length=self.trail_length)
 
     def _layout(self):
         return body_layout(self.camera, self.positions, self.width(), self.height(),

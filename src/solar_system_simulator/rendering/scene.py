@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..data.catalog import BODIES
+from ..data.catalog import AU, BODIES
 from .appearance import POINT_RADII, apparent_radii, point_weights
 
 
@@ -63,6 +63,11 @@ def pick_sphere(camera, positions, radii, point, width, height):
     if not hits.any():
         return None
     return int(np.argmin(np.where(hits, distance, np.inf)))
+
+
+def distance_trail_limit(distance, base_limit, maximum=1500):
+    """Retain more history for outer orbits; the slider specifies history at one AU."""
+    return int(np.clip(round(base_limit * math.sqrt(max(distance, 0.) / AU)), 2, maximum))
 
 
 def orbit_trail(history, centers):

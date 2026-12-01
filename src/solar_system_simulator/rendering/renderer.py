@@ -9,7 +9,7 @@ from ..data.catalog import BODIES, PARENT_INDICES, PRIMARY_LIGHT_INDEX
 from ..theme import COLORS
 from .appearance import POINT_COLORS, point_brightness
 from .geometry import axial_rotation, cloud_offset, ring_mesh, sphere_mesh
-from .scene import body_layout, orbit_trail, trail_vertices
+from .scene import body_layout, distance_trail_limit, orbit_trail, trail_vertices
 from .textures import load_texture
 
 
@@ -109,7 +109,7 @@ class SceneRenderer:
 
     def draw(self, camera, positions, width, height, *, physical=False, effects=True,
              stars=True, sky_brightness=.45, history=None, visibility='enhanced', elapsed=0.,
-             exposure=1., shadows=True):
+             exposure=1., shadows=True, trail_length=800):
         ctx = self.ctx
         ctx.fbo.depth_mask = True
         ctx.clear(*rgb(COLORS['space']), 1., depth=1.)
@@ -251,7 +251,11 @@ class SceneRenderer:
                 path = history[:, index]
                 parent = PARENT_INDICES[index]
                 if parent is not None:
-                    path = orbit_trail(path, history[:, parent])
+                    distance = np.linalg.norm(positions[index] - positions[parent])
+                    count = distance_trail_limit(distance, trail_length)
+                    path = orbit_trail(path[-count:], history[-count:, parent])
+                else:
+                    path = path[-trail_length:]
                 vertices = trail_vertices(camera, path, width, height)
                 if not len(vertices):
                     continue

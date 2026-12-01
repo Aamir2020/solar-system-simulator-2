@@ -1,12 +1,13 @@
 """Orbit ribbons must end at the displayed planet and clip safely in perspective."""
 import unittest
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import numpy as np
 
 from solar_system_simulator.data.catalog import AU, BODIES
 from solar_system_simulator.rendering.camera import Camera
-from solar_system_simulator.rendering.scene import orbit_trail, trail_history, trail_vertices
+from solar_system_simulator.rendering.scene import distance_trail_limit, orbit_trail, trail_history, trail_vertices
 from solar_system_simulator.rendering.viewport import Viewport
 
 DAY = 86400.
@@ -24,6 +25,22 @@ def snapshot(days, history_days, published):
 
 
 class TrailTests(unittest.TestCase):
+    def test_paused_selection_enables_follow_before_play(self):
+        from solar_system_simulator.ui.window import MainWindow
+        view = Mock(paused=True)
+        window = SimpleNamespace(view=view, _update_inspector=Mock(), body_list=Mock())
+        MainWindow._select_from_list(window, 3)
+        view.set_selection.assert_called_once_with(3)
+        view.set_follow.assert_called_with(True)
+        MainWindow._select_from_view(window, None)
+        view.set_follow.assert_called_with(False)
+
+    def test_outer_orbits_retain_more_history_with_bounded_memory(self):
+        counts = [distance_trail_limit(distance*AU, 200) for distance in (.4, 1, 5, 30)]
+        self.assertTrue(all(a < b for a, b in zip(counts, counts[1:])))
+        self.assertEqual(counts[1], 200)
+        self.assertEqual(distance_trail_limit(100*AU, 800), 1500)
+
     def view(self, previous, current, paused=False, limit=800):
         camera = Camera()
         camera.span = camera.target_span = .00005*AU

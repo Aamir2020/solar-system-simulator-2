@@ -206,11 +206,12 @@ class MainWindow(QMainWindow):
         self.exposure_slider.setToolTip('Adjust camera exposure from -3 to +3 stops.')
         self.exposure_slider.valueChanged.connect(self._exposure_changed)
         column.addWidget(self.exposure_slider)
-        column.addWidget(label('Trail history (maximum 1,500 samples)', 'muted'))
+        column.addWidget(label('Trail history at 1 AU', 'muted'))
         self.trail_slider = QSlider(Qt.Orientation.Horizontal)
         self.trail_slider.setRange(50,1500)
         self.trail_slider.setValue(800)
         self.trail_slider.setAccessibleName('Trail history length')
+        self.trail_slider.setToolTip('Outer orbits retain more history, up to 1,500 samples. Trails stop after one revolution.')
         self.trail_slider.valueChanged.connect(lambda value: setattr(self.view,'trail_length',value))
         column.addWidget(self.trail_slider)
         column.addWidget(button('Save screenshot…', self._screenshot))
@@ -358,16 +359,14 @@ class MainWindow(QMainWindow):
     def _select_from_list(self, index):
         if index >= 0:
             self.view.set_selection(index)
-            if not self.view.paused:
-                self.view.set_follow(True)
+            self.view.set_follow(True)
             self._update_inspector()
 
     def _select_from_view(self, index):
         self.body_list.blockSignals(True)
         self.body_list.setCurrentRow(-1 if index is None else index)
         self.body_list.blockSignals(False)
-        if not self.view.paused:
-            self.view.set_follow(index is not None)
+        self.view.set_follow(index is not None)
         self._update_inspector()
 
     def _follow_changed(self, enabled):
