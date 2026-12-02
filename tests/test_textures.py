@@ -229,6 +229,26 @@ class TextureRenderingTests(unittest.TestCase):
         self.assertGreater(np.count_nonzero(np.linalg.norm(difference, axis=-1)[inside] > 3), 20)
         self.assertGreater(difference[inside].sum(), 100)
 
+    def test_earth_casts_a_shadow_on_the_moon(self):
+        import numpy as np
+
+        from solar_system_simulator.data.catalog import AU, body_index
+        from solar_system_simulator.rendering.camera import Camera
+        moon, earth, sun = (body_index(name) for name in ('Moon', 'Earth', 'Sun'))
+        positions = np.tile([100*AU, 100*AU, 0.], (len(BODIES), 1))
+        positions[moon] = 0
+        positions[sun] = [0, 0, AU]
+        positions[earth] = [0, 0, 384400000.]
+        camera = Camera()
+        camera.top_down()
+        camera.span = BODIES[moon].radius*4
+        options = dict(physical=True, stars=False, effects=True)
+        eclipse = self.draw(camera, positions, **options)
+        positions[earth, 0] = 5e7
+        clear = self.draw(camera, positions, **options)
+        self.assertGreater(clear[70:90, 70:90, :3].sum(),
+                           eclipse[70:90, 70:90, :3].sum()*2)
+
     def test_distant_points_keep_colors_and_solar_dominance_with_effects_on_or_off(self):
         import numpy as np
 

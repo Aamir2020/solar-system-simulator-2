@@ -1,4 +1,11 @@
 {
+  "Moon": {
+    "file": "2k_moon.jpg",
+    "url": "https://www.solarsystemscope.com/textures/download/2k_moon.jpg",
+    "sha256": "2764ba6535ea0481a062846ee033cc7a909dae05b31a8fd13f3e98f3a7fd92bd",
+    "width": 2048,
+    "height": 1024
+  },
   "Sun": {
     "file": "2k_sun.jpg",
     "url": "https://www.solarsystemscope.com/textures/download/2k_sun.jpg",

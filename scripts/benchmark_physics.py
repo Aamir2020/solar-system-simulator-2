@@ -98,7 +98,7 @@ def benchmark(scenario, days=5 * 365):
     trials = [compare(integrate(scenario.state, days, dt), reference)
               for dt in (DAY, 21600., 3600.)]
     return {
-        'method': 'Fixed-step kick-drift-kick leapfrog, 3D Newtonian nine-body gravity',
+        'method': f'Fixed-step kick-drift-kick leapfrog, 3D Newtonian {len(BODIES)}-body gravity',
         'initial_vectors': 'tests/fixtures/nasa_horizons_2026-01-01.json',
         'initial_vectors_source': 'https://ssd.jpl.nasa.gov/api/horizons.api',
         'epoch_tdb': scenario.epoch,
@@ -109,7 +109,7 @@ def benchmark(scenario, days=5 * 365):
         'duration_days': days,
         'sampling_interval_days': 1,
         'scope': 'Numerical convergence within this model, not agreement with future NASA ephemerides. '
-                 'Local masses are unchanged; moons and relativity are excluded. '
+                 'The Moon is included; other moons and relativity are excluded. '
                  'Conservation errors and position differences are sampled daily.',
         'environment': {'python': platform.python_version(), 'numpy': np.__version__,
                         'platform': f'{platform.system()} {platform.machine()}'},

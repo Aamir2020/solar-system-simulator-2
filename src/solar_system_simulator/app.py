@@ -48,7 +48,7 @@ def main(argv=None):
         except (ImportError, OSError, ValueError, KeyError) as exc:
             print(f'Asset check failed: {exc}', file=sys.stderr)
             return 1
-        print('Verified thirteen planet/environment maps, application icon, NASA logo, and nine shaders.')
+        print(f'Verified {len(manifest)} body/environment maps, application icon, NASA logo, and nine shaders.')
         return 0
     if args.headless:
         if not args.epoch:

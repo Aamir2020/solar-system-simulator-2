@@ -77,6 +77,9 @@ BODIES = (
          "#bcdcd6", .8, 8., .51, -.71833, 97.8),
     Body("Neptune", "planet", "Sun", 899, 1.04e26, 24_622_000, "#688de1", "Neptune",
          "#b4d4d7", .8, 8., .41, .67125, 28.3),
+    # NASA Moon fact sheet; axis orientation remains illustrative like the planets.
+    Body("Moon", "moon", "Earth", 301, 7.346e22, 1_737_400, "#bdbbb7", "Moon",
+         "#dedbd5", .7, 2., .12, 655.720/24, 1.54),
 )
 
 BODY_INDEX = {body.name: index for index, body in enumerate(BODIES)}

@@ -161,6 +161,6 @@ def display_radii(bodies, span, height, physical=False):
     physical_radii = np.array([b.radius * height / span for b in bodies])
     if physical:
         return physical_radii
-    sizes = np.array([13, 4, 6, 6.5, 5, 11, 10, 8, 8], dtype=float)
+    sizes = np.array([body.display_size for body in bodies], dtype=float)
     zoom = np.clip((5 * AU / span) ** .13, .75, 2.4)
     return np.maximum(sizes[:len(bodies)] * zoom, physical_radii)

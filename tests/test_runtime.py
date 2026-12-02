@@ -30,7 +30,8 @@ class RuntimeTests(unittest.TestCase):
         self.assertIn('relative_energy_change', report)
         self.assertEqual(report['dt_seconds'], DEFAULT_DT)
         self.assertEqual(report['elapsed_days'], 2*DEFAULT_DT/86400)
-        self.assertEqual(len(report['positions_m']), 9)
+        from solar_system_simulator.data.catalog import BODIES
+        self.assertEqual(len(report['positions_m']), len(BODIES))
         self.assertTrue(all(len(position) == 3 for position in report['positions_m']))
         self.assertGreater(abs(report['positions_m'][1][2]), 1e6)
 

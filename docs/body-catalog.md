@@ -1,5 +1,15 @@
 # Body catalog
 
+The catalog currently includes the Sun, eight planets, and Earth's Moon. Lunar
+mass, radius, albedo, and rotation period follow the
+[NASA Moon fact sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html).
+The Moon uses Horizons target 301 and the same barycentric frame as the planets.
+Its surface orientation is illustrative, not a calibrated lunar attitude model.
+Its history is translated with Earth's current position before clipping to one
+revolution, so the displayed lunar trail follows Earth. Daily trail sampling
+limits the detail of this short orbit. Eclipse shadows model geometric blockage;
+Earth's atmospheric refraction and the red appearance of lunar eclipses are absent.
+
 `data/catalog.py` is the single source of truth for a simulated object. Each
 record contains its NASA Horizons ID, mass, physical radius, parent, texture,
 display color and size, albedo, rotation, axial tilt, and optional atmosphere,

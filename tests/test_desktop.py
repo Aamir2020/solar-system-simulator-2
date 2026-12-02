@@ -17,7 +17,7 @@ class DesktopTests(unittest.TestCase):
         from PySide6.QtWidgets import QApplication
         from solar_system_simulator.ui.window import MainWindow
         from solar_system_simulator.theme import COLORS
-        from solar_system_simulator.data.catalog import AU
+        from solar_system_simulator.data.catalog import AU, BODIES
         from solar_system_simulator.physics.system import DEFAULT_DT
         from scripts.benchmark_physics import load_scenario
         from solar_system_simulator.data.horizons import HorizonsError
@@ -69,7 +69,7 @@ class DesktopTests(unittest.TestCase):
                     window.load_button.click()
                     wait_until(lambda: window.scenario is scenario)
                 wait_until(lambda: window.view.snapshot is not None)
-                self.assertEqual(window.view.snapshot.positions.shape, (9, 3))
+                self.assertEqual(window.view.snapshot.positions.shape, (len(BODIES), 3))
                 self.assertGreater(abs(window.view.snapshot.positions[1, 2]), 1e6)
                 window._update_inspector()
                 self.assertEqual(window.metrics['Z · barycentric'].text(),

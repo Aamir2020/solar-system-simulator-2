@@ -60,17 +60,17 @@ class DataTests(unittest.TestCase):
             session=Session()
             client=HorizonsClient(directory,session)
             scenario = client.load('2026-01-01')
-            self.assertEqual(scenario.state.positions.shape, (9, 3))
+            self.assertEqual(scenario.state.positions.shape, (len(BODIES), 3))
             np.testing.assert_array_equal(scenario.state.positions[:, 2], 9e6)
             np.testing.assert_array_equal(scenario.state.velocities[:, 2], 500)
-            self.assertEqual(len(session.calls),9)
+            self.assertEqual(len(session.calls),len(BODIES))
             self.assertEqual(len({r['TLIST'] for r in session.calls}),1)
             self.assertEqual({r['COMMAND'] for r in session.calls},{str(b.horizons_id) for b in BODIES})
             client.load('2026-01-01')
-            self.assertEqual(len(session.calls),9)
+            self.assertEqual(len(session.calls),len(BODIES))
             client.load('2026-01-02')
-            self.assertEqual(len(session.calls),18)
-            self.assertEqual(len(list(Path(directory).glob('*.json'))),18)
+            self.assertEqual(len(session.calls),2*len(BODIES))
+            self.assertEqual(len(list(Path(directory).glob('*.json'))),2*len(BODIES))
 
     def test_corrupt_cache_recovered(self):
         with TemporaryDirectory() as directory:
@@ -78,7 +78,7 @@ class DataTests(unittest.TestCase):
             client.load('2026-01-01')
             for path in Path(directory).glob('*.json'):path.write_text('{broken')
             client.load('2026-01-01')
-            self.assertEqual(len(session.calls),18)
+            self.assertEqual(len(session.calls),2*len(BODIES))
 
     def test_cancel_and_timeout(self):
         with TemporaryDirectory() as directory:

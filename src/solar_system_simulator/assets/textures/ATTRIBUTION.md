@@ -5,7 +5,7 @@ Source: https://www.solarsystemscope.com/textures/
 License: **Creative Commons Attribution 4.0 International (CC BY 4.0)**.
 License terms: https://creativecommons.org/licenses/by/4.0/
 
-The nine planet/Sun maps, Earth night and cloud maps, and Saturn's RGBA ring
+The ten planet/Sun/Moon maps, Earth night and cloud maps, and Saturn's RGBA ring
 map are unmodified downloads from the creator's 2K pack. The skybox uses the
 unmodified 8K Stars + Milky Way panorama from the same collection.
 `manifest.json` records each original URL, dimensions, and SHA-256 digest. The

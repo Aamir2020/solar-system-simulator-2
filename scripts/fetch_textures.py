@@ -11,6 +11,7 @@ from PySide6.QtGui import QImage
 import requests
 
 MAPS = {
+    'Moon': '2k_moon.jpg',
     'Sun': '2k_sun.jpg',
     'Mercury': '2k_mercury.jpg',
     'Venus': '2k_venus_atmosphere.jpg',

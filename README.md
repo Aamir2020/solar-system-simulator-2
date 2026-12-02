@@ -43,7 +43,9 @@ On Windows, activate the environment with `.venv\Scripts\activate` instead.
 - Press **T** for the top-down view or **V** for the 3D view.
 - Press **Ctrl+S** to save a screenshot.
 
-Planet sizes are enlarged by default. Physics and graphics run in 3D. NASA provides the starting positions and velocities; Python calculates the motion after that. Moons, collisions, and relativity are not included. Body axes are illustrative, while surfaces rotate at their sidereal periods. The skybox is a visual backdrop.
+Planet sizes are enlarged by default. The Sun, eight planets, and Earth's Moon participate in 3D gravity. NASA provides starting positions and velocities; Python calculates the motion after that. Collisions and relativity are not included. Body axes are illustrative, while surfaces rotate at their sidereal periods. The skybox is a visual backdrop.
+
+Select Moon in the explorer to follow it. Its trail moves with Earth and stops after one lunar orbit. Solar and lunar shadows are geometric; atmospheric reddening during lunar eclipses is not modeled.
 
 Earth has cloud and night-light maps. Earth, Venus, and Mars have sunlit atmospheric
 limbs. Planets cast finite-Sun eclipse shadows, and Saturn has textured 3D rings

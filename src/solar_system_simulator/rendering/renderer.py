@@ -253,7 +253,14 @@ class SceneRenderer:
                 if parent is not None:
                     distance = np.linalg.norm(positions[index] - positions[parent])
                     count = distance_trail_limit(distance, trail_length)
-                    path = orbit_trail(path[-count:], history[-count:, parent])
+                    if body.category == 'moon':
+                        count = trail_length
+                        # Carry historical lunar positions with the parent's current position.
+                        path = path - history[:, parent] + positions[parent]
+                        parent_centers = np.broadcast_to(positions[parent], path.shape)
+                        path = orbit_trail(path[-count:], parent_centers[-count:])
+                    else:
+                        path = orbit_trail(path[-count:], history[-count:, parent])
                 else:
                     path = path[-trail_length:]
                 vertices = trail_vertices(camera, path, width, height)

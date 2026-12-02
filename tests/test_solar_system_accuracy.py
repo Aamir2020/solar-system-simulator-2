@@ -3,7 +3,7 @@ import unittest
 from itertools import pairwise
 
 from scripts.benchmark_physics import benchmark, load_scenario
-from solar_system_simulator.data.catalog import AU
+from solar_system_simulator.data.catalog import AU, BODIES
 from solar_system_simulator.physics.system import DEFAULT_DT
 
 
@@ -15,8 +15,8 @@ class SolarSystemAccuracyTests(unittest.TestCase):
 
     def test_nasa_initial_state_retains_inclined_orbits(self):
         state = self.scenario.state
-        self.assertEqual(state.positions.shape, (9, 3))
-        self.assertEqual(state.velocities.shape, (9, 3))
+        self.assertEqual(state.positions.shape, (len(BODIES), 3))
+        self.assertEqual(state.velocities.shape, (len(BODIES), 3))
         self.assertGreater(abs(state.positions[1, 2]), .01*AU)
         self.assertGreater(abs(state.velocities[1, 2]), 100.)
 

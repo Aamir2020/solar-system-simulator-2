@@ -127,6 +127,7 @@ class MainWindow(QMainWindow):
         self.body_list.setIconSize(QSize(32,32))
         for body in BODIES:
             item = QListWidgetItem(body_icon(body), body.name)
+            item.setToolTip(f'{body.category.title()}' + (f' · Orbits {body.parent}' if body.parent else ''))
             self.body_list.addItem(item)
         self.body_list.currentRowChanged.connect(self._select_from_list)
         self.body_list.itemDoubleClicked.connect(lambda item: self.view.focus_body(self.body_list.row(item)))
@@ -576,7 +577,7 @@ class MainWindow(QMainWindow):
             'SIMULATION\nSpace: play/pause · N: one step · R: restart\nCtrl+S: screenshot · F1: help\n\n'
             'SCIENCE\nNewtonian pairwise gravity and kick–drift–kick leapfrog. '
             'Three-dimensional physics and perspective rendering; '
-            'no moons, collisions, or relativity. Body textures rotate from elapsed '
+            'includes the Moon; no collisions or relativity. Body textures rotate from elapsed '
             'simulation time using sidereal periods. '
             'The default timestep is one hour. Larger steps trade accuracy for speed.\n\n'
             'NASA initializes the state; subsequent motion is integrated locally. '
