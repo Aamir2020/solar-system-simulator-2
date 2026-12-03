@@ -3,11 +3,21 @@ import unittest
 from itertools import pairwise
 
 from scripts.benchmark_physics import benchmark, load_scenario
-from solar_system_simulator.data.catalog import AU, BODIES
+from solar_system_simulator.data.catalog import AU, BODIES, body_index
 from solar_system_simulator.physics.system import DEFAULT_DT
 
 
 class SolarSystemAccuracyTests(unittest.TestCase):
+    def test_ceres_nasa_state_is_in_the_main_belt(self):
+        import numpy as np
+        state = self.scenario.state
+        index = body_index('Ceres')
+        distance = np.linalg.norm(state.positions[index]-state.positions[body_index('Sun')])/AU
+        self.assertGreater(distance, 2.5)
+        self.assertLess(distance, 3.1)
+        self.assertGreater(abs(state.positions[index, 2]), .1*AU)
+        self.assertEqual(BODIES[index].horizons_id, 2000001)
+
     @classmethod
     def setUpClass(cls):
         cls.scenario = load_scenario()

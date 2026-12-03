@@ -26,6 +26,14 @@ and casts an opacity-based shadow back onto the planet.
 The sky is direction sampled and oriented for presentation, not a calibrated
 star chart. The 8K source is resampled to at most 4K on GPU upload to limit memory.
 
-All texture files remain under CC BY 4.0; the repository's MIT license applies
+The Ceres map is a separate, unmodified 1024×512 Dawn Framing Camera global
+mosaic preview hosted by USGS Astrogeology:
+https://astrogeology.usgs.gov/search/map/ceres_dawn_fc_global_mosaic_140m
+Credit: NASA/JPL-Caltech/UCLA/MPS/DLR/IDA. It is grayscale spacecraft imagery,
+not a true-color albedo map; baked-in illumination and dark polar gaps remain.
+Its URL and checksum are recorded in the manifest. It is not part of the
+Solar System Scope CC BY pack.
+
+Solar System Scope texture files remain under CC BY 4.0; the repository's MIT license applies
 to application code, not these third-party images. Attribution and the license
 link are also accessible in the application's Help dialog.

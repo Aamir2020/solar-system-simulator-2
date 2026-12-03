@@ -32,7 +32,8 @@ BASE = 'https://www.solarsystemscope.com/textures/download/'
 def main():
     directory = Path(__file__).resolve().parents[1] / 'src/solar_system_simulator/assets/textures'
     directory.mkdir(parents=True, exist_ok=True)
-    manifest = {}
+    # Preserve separately sourced mission maps (for example the USGS Ceres mosaic).
+    manifest = json.loads((directory / 'manifest.json').read_text())
     with requests.Session() as session:
         for body, filename in MAPS.items():
             response = session.get(BASE + filename, timeout=(10, 45))

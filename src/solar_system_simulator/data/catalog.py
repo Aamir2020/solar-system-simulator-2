@@ -80,6 +80,9 @@ BODIES = (
     # NASA Moon fact sheet; axis orientation remains illustrative like the planets.
     Body("Moon", "moon", "Earth", 301, 7.346e22, 1_737_400, "#bdbbb7", "Moon",
          "#dedbd5", .7, 2., .12, 655.720/24, 1.54),
+    # JPL SBDB: GM converted to mass using the simulation's gravitational constant.
+    Body("Ceres", "dwarf planet", "Sun", 2000001, 62.6284e9/6.67430e-11,
+         469_700, "#a9a39b", "Ceres", "#ded9cf", .6, 1.5, .090, 9.074170/24, 4.),
 )
 
 BODY_INDEX = {body.name: index for index, body in enumerate(BODIES)}

@@ -1,4 +1,11 @@
 {
+  "Ceres": {
+    "file": "ceres_dawn_fc_dlr_global_feb2016_1024.jpg",
+    "url": "https://astrogeology.usgs.gov/ckan/dataset/6ad84c9a-1fad-4869-b4f6-b52c5c2ace36/resource/9f757a65-8d8a-4349-a72d-8062387574b3/download/ceres_dawn_fc_dlr_global_feb2016_1024.jpg",
+    "sha256": "12fe5bf219161b4cc39a9d72040f7400b57b8ae9dd6cb8073ab1b7b26403e73c",
+    "width": 1024,
+    "height": 512
+  },
   "Moon": {
     "file": "2k_moon.jpg",
     "url": "https://www.solarsystemscope.com/textures/download/2k_moon.jpg",

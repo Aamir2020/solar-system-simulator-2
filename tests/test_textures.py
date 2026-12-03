@@ -18,7 +18,8 @@ class TextureAssetTests(unittest.TestCase):
                 data = directory.joinpath(entry['file']).read_bytes()
                 self.assertEqual(sha256(data).hexdigest(), entry['sha256'])
                 self.assertTrue(data.startswith((b'\xff\xd8', b'\x89PNG')))
-                self.assertTrue(entry['url'].startswith('https://www.solarsystemscope.com/'))
+                self.assertTrue(entry['url'].startswith((
+                    'https://www.solarsystemscope.com/', 'https://astrogeology.usgs.gov/')))
         attribution = directory.joinpath('ATTRIBUTION.md').read_text()
         self.assertIn('CC BY 4.0', attribution)
         self.assertIn('Solar System Scope', attribution)
@@ -69,12 +70,14 @@ class TextureRenderingTests(unittest.TestCase):
         camera = Camera()
         camera.pitch = 0.
         images = []
-        for index in (3, 4, 5):
+        from solar_system_simulator.data.catalog import body_index
+        for index in (3, 4, 5, body_index('Ceres')):
             camera.center = state.positions[index].copy()
             camera.span = BODIES[index].radius*4
             image = self.draw(camera, state.positions, physical=True, effects=False, stars=False)
             colors = np.unique(image[55:105, 55:105, :3].reshape(-1, 3), axis=0)
-            self.assertGreater(len(colors), 100)
+            # A grayscale mission mosaic has fewer RGB combinations than color maps.
+            self.assertGreater(len(colors), 40 if BODIES[index].name == 'Ceres' else 100)
             images.append(image)
         self.assertFalse(np.array_equal(images[0], images[1]))
         self.assertFalse(np.array_equal(images[1], images[2]))
