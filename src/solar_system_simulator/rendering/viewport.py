@@ -131,6 +131,11 @@ class Viewport(QOpenGLWidget):
             span = {'Inner system': 5, 'Outer system': 72, 'Whole system': 78}[name]
             center = (self.positions[PRIMARY_LIGHT_INDEX]
                       if self.positions is not None else [0, 0, 0])
+            if name == 'Whole system' and self.positions is not None:
+                # Fit a bounding sphere with perspective margin, including distant
+                # bodies such as Pluto and narrow/portrait viewport layouts.
+                radius = float(np.max(np.linalg.norm(self.positions-center, axis=1)))
+                span = max(span, 3*radius/AU * max(1., self.height()/max(self.width(), 1)))
             self.camera.perspective()
             self.camera.preset(center, span * AU)
 

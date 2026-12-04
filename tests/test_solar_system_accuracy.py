@@ -8,6 +8,21 @@ from solar_system_simulator.physics.system import DEFAULT_DT
 
 
 class SolarSystemAccuracyTests(unittest.TestCase):
+    def test_pluto_nasa_state_is_distant_and_inclined(self):
+        import numpy as np
+        state = self.scenario.state
+        index, sun = body_index('Pluto'), body_index('Sun')
+        position = state.positions[index]-state.positions[sun]
+        velocity = state.velocities[index]-state.velocities[sun]
+        distance = np.linalg.norm(position)/AU
+        self.assertGreater(distance, 29.)
+        self.assertLess(distance, 50.)
+        momentum = np.cross(position, velocity)
+        inclination = np.degrees(np.arccos(momentum[2]/np.linalg.norm(momentum)))
+        self.assertGreater(inclination, 16.)
+        self.assertLess(inclination, 18.)
+        self.assertEqual(BODIES[index].horizons_id, 999)
+
     def test_ceres_nasa_state_is_in_the_main_belt(self):
         import numpy as np
         state = self.scenario.state

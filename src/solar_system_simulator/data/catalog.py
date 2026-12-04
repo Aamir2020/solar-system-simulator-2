@@ -83,6 +83,9 @@ BODIES = (
     # JPL SBDB: GM converted to mass using the simulation's gravitational constant.
     Body("Ceres", "dwarf planet", "Sun", 2000001, 62.6284e9/6.67430e-11,
          469_700, "#a9a39b", "Ceres", "#ded9cf", .6, 1.5, .090, 9.074170/24, 4.),
+    # NASA Pluto fact sheet; Charon is not yet modeled separately.
+    Body("Pluto", "dwarf planet", "Sun", 999, 1.303e22, 1_188_000,
+         "#cbb9a3", "Pluto", "#eadbca", .65, 2., .52, -153.2928/24, 119.51),
 )
 
 BODY_INDEX = {body.name: index for index, body in enumerate(BODIES)}

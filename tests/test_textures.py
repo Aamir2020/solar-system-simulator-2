@@ -19,7 +19,8 @@ class TextureAssetTests(unittest.TestCase):
                 self.assertEqual(sha256(data).hexdigest(), entry['sha256'])
                 self.assertTrue(data.startswith((b'\xff\xd8', b'\x89PNG')))
                 self.assertTrue(entry['url'].startswith((
-                    'https://www.solarsystemscope.com/', 'https://astrogeology.usgs.gov/')))
+                    'https://www.solarsystemscope.com/', 'https://astrogeology.usgs.gov/',
+                    'https://assets.science.nasa.gov/')))
         attribution = directory.joinpath('ATTRIBUTION.md').read_text()
         self.assertIn('CC BY 4.0', attribution)
         self.assertIn('Solar System Scope', attribution)
@@ -71,7 +72,7 @@ class TextureRenderingTests(unittest.TestCase):
         camera.pitch = 0.
         images = []
         from solar_system_simulator.data.catalog import body_index
-        for index in (3, 4, 5, body_index('Ceres')):
+        for index in (3, 4, 5, body_index('Ceres'), body_index('Pluto')):
             camera.center = state.positions[index].copy()
             camera.span = BODIES[index].radius*4
             image = self.draw(camera, state.positions, physical=True, effects=False, stars=False)
@@ -262,8 +263,13 @@ class TextureRenderingTests(unittest.TestCase):
         camera = Camera()
         camera.top_down()
         camera.span = 2000*AU
-        positions = np.column_stack((np.linspace(-700, 700, len(BODIES))*AU,
-                                     np.zeros((len(BODIES), 2))))
+        # Keep glow samples separated as the catalog grows.
+        side = int(np.ceil(np.sqrt(len(BODIES))))
+        grid = np.arange(len(BODIES))
+        spacing = 1400/max(side-1, 1)
+        positions = np.column_stack(((grid % side * spacing-700)*AU,
+                                     (grid // side * spacing-700)*AU,
+                                     np.zeros(len(BODIES))))
         baseline = self.draw(camera, None, stars=False)
         points = camera.to_screen(positions, 160, 160)
         for effects in (False, True):

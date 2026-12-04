@@ -1,4 +1,11 @@
 {
+  "Pluto": {
+    "file": "pluto_color_mapmosaic.jpg",
+    "url": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/p/l/pluto_color_mapmosaic.jpg",
+    "sha256": "d63da5ee9eab8d0b98ebef3c0cdc3a92676d7c9b247b2383294fb5da5c67a71a",
+    "width": 5926,
+    "height": 2963
+  },
   "Ceres": {
     "file": "ceres_dawn_fc_dlr_global_feb2016_1024.jpg",
     "url": "https://astrogeology.usgs.gov/ckan/dataset/6ad84c9a-1fad-4869-b4f6-b52c5c2ace36/resource/9f757a65-8d8a-4349-a72d-8062387574b3/download/ceres_dawn_fc_dlr_global_feb2016_1024.jpg",

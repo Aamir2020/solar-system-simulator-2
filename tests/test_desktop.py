@@ -193,6 +193,19 @@ class DesktopTests(unittest.TestCase):
                 self.assertAlmostEqual(window.view.camera.pitch, np.pi/2)
                 window.view.preset('3D view')
                 self.assertLess(window.view.camera.pitch, np.pi/2)
+                # Whole-system framing includes Pluto, including a narrow viewport.
+                from solar_system_simulator.rendering.camera import Camera
+                for width, height in ((1200, 700), (400, 900)):
+                    with patch.object(window.view, 'width', return_value=width), \
+                         patch.object(window.view, 'height', return_value=height):
+                        window.view.preset('Whole system')
+                    framed = Camera()
+                    framed.center = window.view.camera.target_center.copy()
+                    framed.span = window.view.camera.target_span
+                    screen, depth = framed.project(window.view.positions, width, height)
+                    self.assertTrue(np.all(depth > 0))
+                    self.assertTrue(np.all(screen > 0))
+                    self.assertTrue(np.all(screen < [width, height]))
                 window.sky_slider.setValue(70)
                 self.assertEqual(window.view.sky_brightness, .7)
                 self.assertTrue(window.toggles['auto_exposure'].isChecked())

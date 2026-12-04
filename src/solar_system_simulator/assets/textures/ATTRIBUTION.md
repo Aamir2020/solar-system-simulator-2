@@ -34,6 +34,16 @@ not a true-color albedo map; baked-in illumination and dark polar gaps remain.
 Its URL and checksum are recorded in the manifest. It is not part of the
 Solar System Scope CC BY pack.
 
+Pluto uses the unmodified New Horizons global color map from NASA:
+https://science.nasa.gov/resource/pluto-global-color-map/
+Credit: NASA/JHUAPL/SwRI. This is a processed Ralph/MVIC three-filter composite
+from the July 2015 flyby, not a uniformly resolved true-color surface survey.
+The original map's unmapped southern regions remain dark; no terrain is invented
+to fill them. Its download URL, dimensions, and checksum are in the manifest.
+It is separate from the Solar System Scope pack. Pluto's physical constants use
+https://nssdc.gsfc.nasa.gov/planetary/factsheet/plutofact.html .
+The simulation uses Pluto's center (Horizons 999); Charon's gravity is not modeled.
+
 Solar System Scope texture files remain under CC BY 4.0; the repository's MIT license applies
 to application code, not these third-party images. Attribution and the license
 link are also accessible in the application's Help dialog.
