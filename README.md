@@ -43,7 +43,9 @@ On Windows, activate the environment with `.venv\Scripts\activate` instead.
 - Press **T** for the top-down view or **V** for the 3D view.
 - Press **Ctrl+S** to save a screenshot.
 
-Planet sizes are enlarged by default. The Sun, eight planets, Earth's Moon, Ceres, and Pluto participate in 3D gravity. NASA provides starting positions and velocities; Python calculates the motion after that. Charon, collisions, and relativity are not included. Body axes are illustrative, while surfaces rotate at their sidereal periods. The skybox is a visual backdrop.
+Planet sizes are enlarged by default. The Sun, eight planets, Earth's Moon, Ceres, Pluto, and Charon participate in 3D gravity. NASA provides starting positions and velocities; Python calculates the motion after that. Collisions and relativity are not included. Body axes are illustrative, while surfaces rotate at their sidereal periods; tidal locking is not enforced. The skybox is a visual backdrop.
+
+Use the default one-hour timestep or smaller for Charon's short orbit. Select Pluto or Charon and zoom out slightly to watch the pair.
 
 Select Moon in the explorer to follow it. Its trail moves with Earth and stops after one lunar orbit. Solar and lunar shadows are geometric; atmospheric reddening during lunar eclipses is not modeled.
 
@@ -76,5 +78,6 @@ Planet maps are by Solar System Scope / INOVE, under [CC BY 4.0](https://creativ
 
 Ceres uses a grayscale Dawn spacecraft mosaic from USGS, credited to NASA/JPL-Caltech/UCLA/MPS/DLR/IDA.
 Pluto uses a [New Horizons color map](https://science.nasa.gov/resource/pluto-global-color-map/), credited to NASA/JHUAPL/SwRI. Unmapped southern regions remain dark.
+Charon uses a [grayscale New Horizons mosaic from USGS](https://astrogeology.usgs.gov/search/map/charon_new_horizons_lorri_mvic_global_mosaic_300m), credited to NASA/JHUAPL/SwRI. Unmapped regions remain dark.
 
 See [texture credits](src/solar_system_simulator/assets/textures/ATTRIBUTION.md).

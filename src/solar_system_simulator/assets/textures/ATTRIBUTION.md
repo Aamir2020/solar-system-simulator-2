@@ -42,7 +42,18 @@ The original map's unmapped southern regions remain dark; no terrain is invented
 to fill them. Its download URL, dimensions, and checksum are in the manifest.
 It is separate from the Solar System Scope pack. Pluto's physical constants use
 https://nssdc.gsfc.nasa.gov/planetary/factsheet/plutofact.html .
-The simulation uses Pluto's center (Horizons 999); Charon's gravity is not modeled.
+The simulation uses separate centers for Pluto (Horizons 999) and Charon (901).
+
+Charon uses the unmodified 1024×512 New Horizons LORRI/MVIC global mosaic
+preview hosted by USGS:
+https://astrogeology.usgs.gov/search/map/charon_new_horizons_lorri_mvic_global_mosaic_300m
+Credit: NASA/Johns Hopkins University Applied Physics Laboratory/Southwest
+Research Institute. This grayscale mosaic has variable resolution and baked-in
+lighting; it is not a true-color map. Unmapped southern terrain remains black.
+It is separate from the Solar System Scope pack. Charon's mass, radius, albedo,
+and rotation period use the NASA Pluto fact sheet linked above. Its illustrative
+axis matches Pluto's; physical tidal locking and exact surface orientation are
+not modeled. Point colors and display sizes are presentation choices.
 
 Solar System Scope texture files remain under CC BY 4.0; the repository's MIT license applies
 to application code, not these third-party images. Attribution and the license

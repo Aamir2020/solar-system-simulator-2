@@ -72,13 +72,13 @@ class TextureRenderingTests(unittest.TestCase):
         camera.pitch = 0.
         images = []
         from solar_system_simulator.data.catalog import body_index
-        for index in (3, 4, 5, body_index('Ceres'), body_index('Pluto')):
+        for index in (3, 4, 5, body_index('Ceres'), body_index('Pluto'), body_index('Charon')):
             camera.center = state.positions[index].copy()
             camera.span = BODIES[index].radius*4
             image = self.draw(camera, state.positions, physical=True, effects=False, stars=False)
             colors = np.unique(image[55:105, 55:105, :3].reshape(-1, 3), axis=0)
             # A grayscale mission mosaic has fewer RGB combinations than color maps.
-            self.assertGreater(len(colors), 40 if BODIES[index].name == 'Ceres' else 100)
+            self.assertGreater(len(colors), 40 if BODIES[index].name in ('Ceres', 'Charon') else 100)
             images.append(image)
         self.assertFalse(np.array_equal(images[0], images[1]))
         self.assertFalse(np.array_equal(images[1], images[2]))
