@@ -29,7 +29,9 @@ class TrailTests(unittest.TestCase):
         from solar_system_simulator.ui.window import MainWindow
         view = Mock(paused=True)
         window = SimpleNamespace(view=view, _update_inspector=Mock(), body_list=Mock())
-        MainWindow._select_from_list(window, 3)
+        item = Mock()
+        item.data.return_value = 3
+        MainWindow._select_from_list(window, item)
         view.set_selection.assert_called_once_with(3)
         view.set_follow.assert_called_with(True)
         MainWindow._select_from_view(window, None)

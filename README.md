@@ -47,6 +47,8 @@ Planet sizes are enlarged by default. The Sun, eight planets, Earth's Moon, Cere
 
 Use the default one-hour timestep or smaller for Charon's short orbit. Select Pluto or Charon and zoom out slightly to watch the pair.
 
+Moons appear beneath their parent in the explorer. Search for a moon or its parent, then choose **View system** to frame and follow the parent and its moons together. The inspector shows distance and speed relative to the parent as well as barycentric values.
+
 Select Moon in the explorer to follow it. Its trail moves with Earth and stops after one lunar orbit. Solar and lunar shadows are geometric; atmospheric reddening during lunar eclipses is not modeled.
 
 Earth has cloud and night-light maps. Earth, Venus, and Mars have sunlit atmospheric

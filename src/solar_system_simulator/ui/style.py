@@ -24,10 +24,10 @@ QPushButton#primary:pressed {{ background: {c['button_pressed']}; }}
 QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateTimeEdit {{ background: {c['field']}; border: 1px solid {c['border_control']}; border-radius: 4px; padding: 6px; selection-background-color: {c['button_hover']}; selection-color: {c['text']}; }}
 QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QDateTimeEdit:focus {{ border-color: {c['selection_border']}; }}
 QComboBox QAbstractItemView {{ background: {c['panel_alt']}; color: {c['secondary']}; selection-background-color: {c['button']}; selection-color: {c['text']}; }}
-QListWidget {{ background: {c['panel']}; border: none; outline: none; }}
-QListWidget::item {{ padding: 10px; border: 1px solid transparent; border-radius: 4px; margin: 2px; color: {c['secondary']}; }}
-QListWidget::item:selected {{ background: {c['button']}; color: {c['text']}; border-color: {c['selection_border']}; }}
-QListWidget::item:hover {{ background: {c['button_hover']}; }}
+QTreeWidget {{ background: {c['panel']}; border: none; outline: none; }}
+QTreeWidget::item {{ padding: 7px 4px; border: 1px solid transparent; border-radius: 4px; margin: 2px; color: {c['secondary']}; }}
+QTreeWidget::item:selected {{ background: {c['button']}; color: {c['text']}; border-color: {c['selection_border']}; }}
+QTreeWidget::item:hover {{ background: {c['button_hover']}; }}
 QCheckBox {{ background: transparent; spacing: 8px; padding: 4px 0; color: {c['secondary']}; }}
 QCheckBox::indicator {{ width: 14px; height: 14px; border: 1px solid {c['disabled']}; border-radius: 3px; background: {c['panel_alt']}; }}
 QCheckBox::indicator:checked {{ background: {c['selection_border']}; border-color: {c['accent']}; }}

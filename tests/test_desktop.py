@@ -47,6 +47,7 @@ class DesktopTests(unittest.TestCase):
                 self.assertIsNone(window.scenario)
                 self.assertIsNone(window.view.snapshot)
                 self.assertFalse(window.play_button.isEnabled())
+                self.assertFalse(window.system_button.isEnabled())
                 self.assertEqual(window.timestep.currentData(), DEFAULT_DT)
                 self.assertEqual(window.runner.dt, DEFAULT_DT)
                 window._toggle_play()
@@ -74,6 +75,58 @@ class DesktopTests(unittest.TestCase):
                 window._update_inspector()
                 self.assertEqual(window.metrics['Z · barycentric'].text(),
                                  f'{scenario.state.positions[0, 2]/AU:+,.6f} AU')
+                import numpy as np
+                from solar_system_simulator.data.catalog import body_index
+                from solar_system_simulator.rendering.camera import Camera
+                for moon_name, parent_name in (('Moon', 'Earth'), ('Charon', 'Pluto')):
+                    moon, parent = body_index(moon_name), body_index(parent_name)
+                    moon_item, parent_item = window.body_items[moon], window.body_items[parent]
+                    self.assertIs(moon_item.parent(), parent_item)
+                    parent_item.setExpanded(False)
+                    window.search.setText(moon_name)
+                    self.assertFalse(moon_item.isHidden())
+                    self.assertFalse(parent_item.isHidden())
+                    self.assertTrue(parent_item.isExpanded())
+                    self.assertTrue(window.body_items[body_index('Mars')].isHidden())
+                    window.body_list.setCurrentItem(moon_item)
+                    self.assertEqual(window.view.selection, moon)
+                    self.assertEqual(window.metrics['Parent'].text(), parent_name)
+                    relative = scenario.state.positions[moon]-scenario.state.positions[parent]
+                    velocity = scenario.state.velocities[moon]-scenario.state.velocities[parent]
+                    self.assertEqual(window.metrics['Distance from parent'].text(),
+                                     f'{np.linalg.norm(relative)/1000:,.0f} km')
+                    self.assertEqual(window.metrics['Speed relative to parent'].text(),
+                                     f'{np.linalg.norm(velocity)/1000:,.3f} km/s')
+                    window.body_list.itemDoubleClicked.emit(moon_item, 0)
+                    self.assertEqual(window.view.selection, moon)
+                    window.search.setText(parent_name)
+                    self.assertFalse(moon_item.isHidden())
+                    for width, height in ((1200, 700), (400, 900)):
+                        with patch.object(window.view, 'width', return_value=width), \
+                             patch.object(window.view, 'height', return_value=height):
+                            window.system_button.click()
+                        self.assertEqual(window.view.selection, parent)
+                        self.assertTrue(window.view.follow)
+                        framed = Camera()
+                        framed.center = window.view.camera.target_center.copy()
+                        framed.span = window.view.camera.target_span
+                        screen, depth = framed.project(window.view.positions[[parent, moon]], width, height)
+                        self.assertTrue(np.all(depth > 0))
+                        self.assertTrue(np.all(screen > 0))
+                        self.assertTrue(np.all(screen < [width, height]))
+                    # Picking a filtered-out body reveals it and its parent in the explorer.
+                    window.search.setText('Mars')
+                    window.view.focus_body(moon)
+                    self.assertEqual(window.search.text(), '')
+                    self.assertIs(window.body_list.currentItem(), moon_item)
+                window.view.set_selection(None)
+                window._select_from_view(None)
+                self.assertIsNone(window.body_list.currentItem())
+                self.assertFalse(window.system_button.isEnabled())
+                self.assertTrue(all(metric.text() == '—' for metric in window.metrics.values()))
+                window.body_list.setCurrentItem(window.body_items[0])
+                self.assertEqual(window.metrics['Parent'].text(), '—')
+                self.assertEqual(window.metrics['Speed relative to parent'].text(), '—')
                 self.assertTrue(window.play_button.isEnabled())
                 with patch('solar_system_simulator.ui.window.HorizonsClient.load',
                            side_effect=HorizonsError('Test reload failure')), \
@@ -130,7 +183,7 @@ class DesktopTests(unittest.TestCase):
                 window.view.set_selection(None)
                 wait_until(lambda: window.view._visible_labels == {0})
                 self.assertEqual(window.view._visible_labels, {0})
-                window.body_list.setCurrentRow(3)
+                window.body_list.setCurrentItem(window.body_items[3])
                 self.assertEqual(window.view.selection,3)
                 wait_until(lambda: window.view._visible_labels == {3})
                 self.assertEqual(window.view._visible_labels, {3})
@@ -226,7 +279,7 @@ class DesktopTests(unittest.TestCase):
                 self.assertTrue(window.toggles['physical'].isEnabled())
                 self.assertIsNone(window.view.error)
                 window.view.set_follow(False)
-                window.body_list.setCurrentRow(4)
+                window.body_list.setCurrentItem(window.body_items[4])
                 self.assertEqual(window.view.selection, 4)
                 self.assertTrue(window.view.follow)
                 QTest.qWait(50)

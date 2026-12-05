@@ -7,7 +7,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
 
-from ..data.catalog import AU, BODIES, PRIMARY_LIGHT_INDEX
+from ..data.catalog import AU, BODIES, PARENT_INDICES, PRIMARY_LIGHT_INDEX
 from ..theme import COLORS
 from .appearance import adapt_exposure, exposure_target
 from .camera import Camera, pick_body
@@ -115,6 +115,29 @@ class Viewport(QOpenGLWidget):
         self.selected.emit(index)
         self.set_follow(True)
         self.camera.preset(self.positions[index], max(BODIES[index].radius*4, .0001*AU))
+
+    def focus_system(self):
+        """Frame and follow a parent with its descendants, using physical distances."""
+        if self.positions is None or self.selection is None:
+            return
+        root = self.selection
+        while BODIES[root].category == 'moon' and PARENT_INDICES[root] is not None:
+            root = PARENT_INDICES[root]
+        members = {root}
+        while True:
+            expanded = members | {i for i, parent in enumerate(PARENT_INDICES) if parent in members}
+            if expanded == members:
+                break
+            members = expanded
+        center = self.positions[root]
+        radius = max(np.linalg.norm(self.positions[i]-center) + BODIES[i].radius
+                     for i in members)
+        self.set_selection(root)
+        self.selected.emit(root)
+        self.set_follow(True)
+        self.camera.perspective()
+        self.camera.preset(center, 3*radius * max(1., self.height()/max(self.width(), 1)))
+        self.update()
 
     def preset(self, name):
         if name in ('Top-down view', '3D view'):

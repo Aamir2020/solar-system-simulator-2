@@ -12,12 +12,12 @@ from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtSvgWidgets import QSvgWidget
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDateTimeEdit, QFileDialog, QFrame, QHBoxLayout, QLabel,
-    QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QProgressBar,
+    QLineEdit, QTreeWidget, QTreeWidgetItem, QMainWindow, QMessageBox, QProgressBar,
     QPushButton, QScrollArea, QSlider, QSplitter, QVBoxLayout, QWidget,
 )
 
 from .. import APP_NAME
-from ..data.catalog import AU, BODIES, DAY, PRIMARY_LIGHT_INDEX
+from ..data.catalog import AU, BODIES, DAY, PARENT_INDICES, PRIMARY_LIGHT_INDEX
 from ..data.horizons import Cancelled, HorizonsClient, HorizonsError
 from ..physics.runner import SimulationRunner
 from ..physics.system import DEFAULT_DT
@@ -64,7 +64,7 @@ class MainWindow(QMainWindow):
         self.view.selected.connect(self._select_from_view)
         self.view.followed.connect(self._follow_changed)
         self.view.graphics_error.connect(self._graphics_error)
-        self.body_list.setCurrentRow(PRIMARY_LIGHT_INDEX)
+        self.body_list.setCurrentItem(self.body_items[PRIMARY_LIGHT_INDEX])
         self._restore_settings()
         self._show_source()
         self._set_data_controls(False)
@@ -122,15 +122,29 @@ class MainWindow(QMainWindow):
         self.search.setAccessibleName('Search celestial bodies')
         self.search.textChanged.connect(self._filter_bodies)
         column.addWidget(self.search)
-        self.body_list = QListWidget()
+        self.body_list = QTreeWidget()
+        self.body_list.setHeaderHidden(True)
+        self.body_list.setIndentation(16)
+        self.body_list.setExpandsOnDoubleClick(False)
         self.body_list.setAccessibleName('Celestial bodies')
         self.body_list.setIconSize(QSize(32,32))
-        for body in BODIES:
-            item = QListWidgetItem(body_icon(body), body.name)
-            item.setToolTip(f'{body.category.title()}' + (f' · Orbits {body.parent}' if body.parent else ''))
-            self.body_list.addItem(item)
-        self.body_list.currentRowChanged.connect(self._select_from_list)
-        self.body_list.itemDoubleClicked.connect(lambda item: self.view.focus_body(self.body_list.row(item)))
+        self.body_items = []
+        for index, body in enumerate(BODIES):
+            item = QTreeWidgetItem([body.name])
+            item.setIcon(0, body_icon(body))
+            item.setData(0, Qt.ItemDataRole.UserRole, index)
+            item.setToolTip(0, f'{body.category.title()}' + (f' · Orbits {body.parent}' if body.parent else ''))
+            self.body_items.append(item)
+        for index, body in enumerate(BODIES):
+            parent = PARENT_INDICES[index]
+            if body.category == 'moon' and parent is not None:
+                self.body_items[parent].addChild(self.body_items[index])
+            else:
+                self.body_list.addTopLevelItem(self.body_items[index])
+        self.body_list.expandAll()
+        self.body_list.currentItemChanged.connect(self._select_from_list)
+        self.body_list.itemDoubleClicked.connect(
+            lambda item, _: self.view.focus_body(item.data(0, Qt.ItemDataRole.UserRole)))
         column.addWidget(self.body_list,1)
         column.addWidget(label('CAMERA', 'eyebrow'))
         self.camera_choice = QComboBox()
@@ -143,6 +157,9 @@ class MainWindow(QMainWindow):
                                     'Keep the camera centered on the selected body (F)')
         self.follow_button.setCheckable(True)
         column.addWidget(self.follow_button)
+        self.system_button = button('View system', self.view.focus_system,
+                                    'Frame the selected planet and its moons; a moon opens its parent system')
+        column.addWidget(self.system_button)
         column.addWidget(button('Reset camera  H', lambda: self.view.preset('Inner system')))
         column.addSpacing(14)
         column.addWidget(label('Scroll to zoom · Drag to orbit\nShift-drag or middle drag to pan\nDouble click to follow', 'muted'))
@@ -165,7 +182,8 @@ class MainWindow(QMainWindow):
         self.body_name = label(BODIES[PRIMARY_LIGHT_INDEX].name, 'title')
         column.addWidget(self.body_name)
         self.metrics = {}
-        for key in ('Mass','Radius','Speed · barycentric','Distance from Sun',
+        for key in ('Mass','Radius','Parent','Distance from parent','Speed relative to parent',
+                    'Speed · barycentric','Distance from Sun',
                     'X · barycentric','Y · barycentric','Z · barycentric'):
             column.addWidget(label(key.upper(), 'eyebrow'))
             metric = label('—','metric')
@@ -341,8 +359,23 @@ class MainWindow(QMainWindow):
             self.restoreGeometry(geometry)
 
     def _filter_bodies(self, text):
-        for i,body in enumerate(BODIES):
-            self.body_list.item(i).setHidden(text.casefold() not in body.name.casefold())
+        query = text.strip().casefold()
+        visible = {i for i, body in enumerate(BODIES) if query in body.name.casefold()}
+        # A parent match includes its moons; a moon match retains its parent as context.
+        matches = set(visible)
+        for i in range(len(BODIES)):
+            ancestor = self.body_items[i].parent()
+            while ancestor is not None:
+                parent = ancestor.data(0, Qt.ItemDataRole.UserRole)
+                if parent in matches:
+                    visible.add(i)
+                if i in matches:
+                    visible.add(parent)
+                ancestor = ancestor.parent()
+        for i, item in enumerate(self.body_items):
+            item.setHidden(i not in visible)
+            if query and i in visible:
+                item.setExpanded(True)
 
     def _visibility_changed(self):
         self.view.visibility = self.visibility_choice.currentData() or 'enhanced'
@@ -357,15 +390,28 @@ class MainWindow(QMainWindow):
         self.exposure_label.setText(f'Exposure compensation ({value/10:+.1f} EV)')
         self.view.update()
 
-    def _select_from_list(self, index):
-        if index >= 0:
+    def _select_from_list(self, item, previous=None):
+        if item is not None:
+            index = item.data(0, Qt.ItemDataRole.UserRole)
             self.view.set_selection(index)
             self.view.set_follow(True)
             self._update_inspector()
 
     def _select_from_view(self, index):
         self.body_list.blockSignals(True)
-        self.body_list.setCurrentRow(-1 if index is None else index)
+        item = None if index is None else self.body_items[index]
+        if item is not None:
+            if item.isHidden():
+                self.search.clear()
+            ancestor = item.parent()
+            while ancestor is not None:
+                ancestor.setExpanded(True)
+                ancestor = ancestor.parent()
+        self.body_list.setCurrentItem(item)
+        if item is None:
+            self.body_list.clearSelection()
+        else:
+            self.body_list.scrollToItem(item)
         self.body_list.blockSignals(False)
         self.view.set_follow(index is not None)
         self._update_inspector()
@@ -505,17 +551,26 @@ class MainWindow(QMainWindow):
     def _update_inspector(self):
         index = self.view.selection
         snapshot = self.view.snapshot
+        self.system_button.setEnabled(index is not None and snapshot is not None)
+        self.follow_button.setEnabled(index is not None and self.scenario is not None)
+        for metric in self.metrics.values():
+            metric.setText('—')
         if index is None:
             self.body_name.setText('Select a body')
-            for metric in self.metrics.values():
-                metric.setText('—')
             return
         body = BODIES[index]
         self.body_name.setText(body.name)
         self.metrics['Mass'].setText(f'{body.mass:.4g} kg')
         self.metrics['Radius'].setText(f'{body.radius/1000:,.0f} km')
+        parent = PARENT_INDICES[index]
+        self.metrics['Parent'].setText(body.parent or '—')
         if snapshot is not None:
             position = snapshot.positions[index]
+            if parent is not None:
+                distance = np.linalg.norm(position-snapshot.positions[parent])/1000
+                speed = np.linalg.norm(snapshot.velocities[index]-snapshot.velocities[parent])/1000
+                self.metrics['Distance from parent'].setText(f'{distance:,.0f} km')
+                self.metrics['Speed relative to parent'].setText(f'{speed:,.3f} km/s')
             values = {'Speed · barycentric': f'{np.linalg.norm(snapshot.velocities[index])/1000:,.3f} km/s',
                       'Distance from Sun': f'{np.linalg.norm(position-snapshot.positions[PRIMARY_LIGHT_INDEX])/AU:,.5f} AU',
                       'X · barycentric': f'{position[0]/AU:+,.6f} AU',
@@ -523,7 +578,6 @@ class MainWindow(QMainWindow):
                       'Z · barycentric': f'{position[2]/AU:+,.6f} AU'}
             for key,value in values.items():
                 self.metrics[key].setText(value)
-        self.follow_button.setEnabled(index is not None and self.scenario is not None)
 
     def _graphics_error(self, message):
         self._set_paused(True)
@@ -573,6 +627,8 @@ class MainWindow(QMainWindow):
         QMessageBox.information(self,APP_NAME + ' · Controls & model',
             'NAVIGATION\nScroll: zoom · Drag: orbit\nShift-drag / middle or right drag: pan\n'
             'Click: inspect · Double click: focus and follow\n'
+            'Explorer: moons are grouped under their parents. View system frames and follows '
+            'the parent and its moons. The inspector includes parent-relative distance and speed.\n'
             'H: home · T: top-down · V: 3D view\nF: follow · I: inspector · F11: fullscreen\n\n'
             'SIMULATION\nSpace: play/pause · N: one step · R: restart\nCtrl+S: screenshot · F1: help\n\n'
             'SCIENCE\nNewtonian pairwise gravity and kick–drift–kick leapfrog. '
