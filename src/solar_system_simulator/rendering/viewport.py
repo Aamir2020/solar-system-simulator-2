@@ -235,12 +235,13 @@ class Viewport(QOpenGLWidget):
         fbo = self.ctx.detect_framebuffer(self.defaultFramebufferObject())
         fbo.use()
         self.ctx.viewport = (0, 0, round(w*dpr), round(h*dpr))
-        history = None
+        history = moon_history = None
         if self.trails and self.snapshot is not None and self.positions is not None:
             history = trail_history(self.snapshot, self.render_elapsed, self.positions, 1500)
+            moon_history = trail_history(self.snapshot, self.render_elapsed, self.positions, 1500, moons=True)
         self.renderer.draw(self.camera, self.positions, w, h, physical=self.effective_physical,
                            effects=self.effects, stars=self.stars,
-                           sky_brightness=self.sky_brightness, history=history,
+                           sky_brightness=self.sky_brightness, history=history, moon_history=moon_history,
                            visibility=self.visibility, elapsed=self.render_elapsed,
                            exposure=self.exposure, trail_length=self.trail_length)
 

@@ -46,10 +46,14 @@ def body_layout(camera, positions, width, height, physical=False):
                       projected, weights, light_radii)
 
 
-def trail_history(snapshot, elapsed, positions, limit):
-    end = np.searchsorted(snapshot.trail_times, elapsed, side='left')
+def trail_history(snapshot, elapsed, positions, limit, *, moons=False):
+    times = getattr(snapshot, 'moon_trail_times', None) if moons else None
+    history = getattr(snapshot, 'moon_trails', None) if moons else None
+    if times is None or history is None:
+        times, history = snapshot.trail_times, snapshot.trails
+    end = np.searchsorted(times, elapsed, side='left')
     start = max(0, end - (limit - 1))
-    return np.concatenate((snapshot.trails[start:end], positions[None]))
+    return np.concatenate((history[start:end], positions[None]))
 
 
 def pick_sphere(camera, positions, radii, point, width, height):

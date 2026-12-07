@@ -78,7 +78,9 @@ class DesktopTests(unittest.TestCase):
                 import numpy as np
                 from solar_system_simulator.data.catalog import body_index
                 from solar_system_simulator.rendering.camera import Camera
-                for moon_name, parent_name in (('Moon', 'Earth'), ('Charon', 'Pluto')):
+                for moon_name, parent_name in (('Moon', 'Earth'), ('Charon', 'Pluto'),
+                                              ('Io', 'Jupiter'), ('Europa', 'Jupiter'),
+                                              ('Ganymede', 'Jupiter'), ('Callisto', 'Jupiter')):
                     moon, parent = body_index(moon_name), body_index(parent_name)
                     moon_item, parent_item = window.body_items[moon], window.body_items[parent]
                     self.assertIs(moon_item.parent(), parent_item)
@@ -110,7 +112,8 @@ class DesktopTests(unittest.TestCase):
                         framed = Camera()
                         framed.center = window.view.camera.target_center.copy()
                         framed.span = window.view.camera.target_span
-                        screen, depth = framed.project(window.view.positions[[parent, moon]], width, height)
+                        members = [parent] + [i for i, b in enumerate(BODIES) if b.parent == parent_name]
+                        screen, depth = framed.project(window.view.positions[members], width, height)
                         self.assertTrue(np.all(depth > 0))
                         self.assertTrue(np.all(screen > 0))
                         self.assertTrue(np.all(screen < [width, height]))

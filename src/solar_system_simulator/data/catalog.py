@@ -88,6 +88,16 @@ BODIES = (
          "#cbb9a3", "Pluto", "#eadbca", .65, 2., .52, -153.2928/24, 119.51),
     Body("Charon", "moon", "Pluto", 901, 1.586e21, 606_000,
          "#aaa6a3", "Charon", "#dedbd8", .6, 1.5, .42, -6.3872, 119.51),
+    # JPL satellite GM/radii; NASA Jovian fact sheet albedos and orbital periods.
+    # Synchronous periods, with illustrative axes aligned to Jupiter's tilt.
+    Body("Io", "moon", "Jupiter", 501, 5959.91547e9/6.67430e-11, 1_821_490,
+         "#d6c477", "Io", "#f1dfae", .7, 2., .62, 1.769138, 3.1),
+    Body("Europa", "moon", "Jupiter", 502, 3202.71210e9/6.67430e-11, 1_560_800,
+         "#c9b99e", "Europa", "#eee1cf", .7, 2., .68, 3.551181, 3.1),
+    Body("Ganymede", "moon", "Jupiter", 503, 9887.83275e9/6.67430e-11, 2_631_200,
+         "#a49784", "Ganymede", "#d5cbb9", .75, 2.5, .44, 7.154553, 3.1),
+    Body("Callisto", "moon", "Jupiter", 504, 7179.28340e9/6.67430e-11, 2_410_300,
+         "#81796c", "Callisto", "#c2b9aa", .7, 2.3, .19, 16.689017, 3.1),
 )
 
 BODY_INDEX = {body.name: index for index, body in enumerate(BODIES)}

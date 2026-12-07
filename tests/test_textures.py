@@ -72,13 +72,15 @@ class TextureRenderingTests(unittest.TestCase):
         camera.pitch = 0.
         images = []
         from solar_system_simulator.data.catalog import body_index
-        for index in (3, 4, 5, body_index('Ceres'), body_index('Pluto'), body_index('Charon')):
+        for index in (3, 4, 5, *(body_index(name) for name in (
+                'Ceres', 'Pluto', 'Charon', 'Io', 'Europa', 'Ganymede', 'Callisto'))):
             camera.center = state.positions[index].copy()
             camera.span = BODIES[index].radius*4
             image = self.draw(camera, state.positions, physical=True, effects=False, stars=False)
             colors = np.unique(image[55:105, 55:105, :3].reshape(-1, 3), axis=0)
             # A grayscale mission mosaic has fewer RGB combinations than color maps.
-            self.assertGreater(len(colors), 40 if BODIES[index].name in ('Ceres', 'Charon') else 100)
+            grayscale = BODIES[index].name in ('Ceres', 'Charon', 'Europa', 'Ganymede', 'Callisto')
+            self.assertGreater(len(colors), 40 if grayscale else 100)
             images.append(image)
         self.assertFalse(np.array_equal(images[0], images[1]))
         self.assertFalse(np.array_equal(images[1], images[2]))
@@ -270,6 +272,9 @@ class TextureRenderingTests(unittest.TestCase):
         positions = np.column_stack(((grid % side * spacing-700)*AU,
                                      (grid // side * spacing-700)*AU,
                                      np.zeros(len(BODIES))))
+        # Align cores to pixel centers: tiny moon points between four pixels have
+        # too little 8-bit signal to measure RGB ratios accurately.
+        positions[:, :2] += .5*camera.span/160
         baseline = self.draw(camera, None, stars=False)
         points = camera.to_screen(positions, 160, 160)
         for effects in (False, True):

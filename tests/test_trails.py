@@ -25,6 +25,18 @@ def snapshot(days, history_days, published):
 
 
 class TrailTests(unittest.TestCase):
+    def test_dense_moon_history_clips_at_render_time_and_ends_at_displayed_body(self):
+        snap = snapshot(3, [0, 1, 2, 3], 100.)
+        snap.moon_trail_times = np.arange(0, 3*DAY+1, 1800.)
+        snap.moon_trails = np.array([positions_at(t/DAY) for t in snap.moon_trail_times])
+        elapsed = 2.51*DAY
+        displayed = positions_at(elapsed/DAY)
+        history = trail_history(snap, elapsed, displayed, 100, moons=True)
+        self.assertEqual(len(history), 100)
+        np.testing.assert_array_equal(history[-1], displayed)
+        self.assertTrue(np.all(history[:-1] <= displayed))
+        self.assertLess(np.max(np.diff(history[:, 0, 0])), .0005*AU/40)
+
     def test_paused_selection_enables_follow_before_play(self):
         from solar_system_simulator.ui.window import MainWindow
         view = Mock(paused=True)

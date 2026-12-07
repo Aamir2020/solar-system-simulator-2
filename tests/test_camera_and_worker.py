@@ -93,6 +93,26 @@ class CameraTests(unittest.TestCase):
 
 
 class WorkerTests(unittest.TestCase):
+    def test_moon_trails_sample_half_hour_without_shortening_planet_history(self):
+        state = sample_scenario().state
+        runner = SimulationRunner(state, dt=1800, trail_limit=3)
+        try:
+            runner.latest()
+            for elapsed in (1800, 3600, 5400):
+                runner.single_step()
+                snap = self.wait_for(runner, lambda s: s.elapsed == elapsed)
+            np.testing.assert_array_equal(snap.trail_times, [0])
+            np.testing.assert_array_equal(snap.moon_trail_times, [1800, 3600, 5400])
+            np.testing.assert_array_equal(snap.moon_trails[-1], snap.positions)
+            self.assertFalse(snap.moon_trails.flags.writeable)
+            self.assertFalse(snap.moon_trail_times.flags.writeable)
+            generation = runner.reset(state)
+            snap = self.wait_for(runner, lambda s: s.generation == generation)
+            np.testing.assert_array_equal(snap.moon_trail_times, [0])
+            np.testing.assert_array_equal(snap.moon_trails[0], state.positions)
+        finally:
+            runner.close()
+
     def test_empty_runner_cannot_advance_until_data_is_loaded(self):
         runner = SimulationRunner()
         try:

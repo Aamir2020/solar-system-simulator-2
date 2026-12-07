@@ -55,6 +55,29 @@ and rotation period use the NASA Pluto fact sheet linked above. Its illustrative
 axis matches Pluto's; physical tidal locking and exact surface orientation are
 not modeled. Point colors and display sizes are presentation choices.
 
+The four Galilean moons use unmodified 1024×512 USGS spacecraft mosaic previews,
+credited to NASA/JPL/USGS:
+
+- Io: https://astrogeology.usgs.gov/search/map/io_galileo_ssi_global_color_merge_mosaic_1km
+- Europa: https://astrogeology.usgs.gov/search/map/europa_voyager_galileo_ssi_global_mosaic_500m
+- Ganymede: https://astrogeology.usgs.gov/search/map/ganymede_voyager_galileo_ssi_global_mosaic_1km
+- Callisto: https://astrogeology.usgs.gov/search/map/callisto_galileo_voyager_global_mosaic_1km
+
+These are simple cylindrical surface maps, not geological overlays. Io uses a
+processed Galileo color composite; the others use grayscale Voyager/Galileo
+imagery. Coverage gaps, variable resolution, and source illumination remain.
+Io's generic source filename `full.jpg` is stored as `io_galileo_color_merge.jpg`;
+its bytes are unchanged. Original URLs, dimensions, and checksums are recorded
+in the manifest. These maps are separate from the Solar System Scope pack.
+
+Galilean moon radii and GM values use https://ssd.jpl.nasa.gov/sats/phys_par/ .
+Masses are GM divided by the simulation's gravitational constant. Albedos and
+synchronous rotation periods use
+https://nssdc.gsfc.nasa.gov/planetary/factsheet/joviansatfact.html .
+Axes are illustratively aligned with Jupiter, and point colors are presentation
+choices, not calibrated photometry. Neither exact orientation nor tidal locking
+is enforced.
+
 Solar System Scope texture files remain under CC BY 4.0; the repository's MIT license applies
 to application code, not these third-party images. Attribution and the license
 link are also accessible in the application's Help dialog.

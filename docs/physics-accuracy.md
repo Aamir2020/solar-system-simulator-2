@@ -1,58 +1,58 @@
 # Physics accuracy
 
-The simulator uses direct, three-dimensional Newtonian gravity and fixed-step
-kick–drift–kick leapfrog. NASA's X/Y/Z positions and velocities remain in the
-physics state. The camera renders the state in perspective; the benchmark is
-independent of graphics and camera settings.
+The simulator uses direct three-dimensional Newtonian gravity and fixed-step
+kick–drift–kick leapfrog. NASA supplies initial positions and velocities; all
+17 catalog bodies subsequently interact through the same solver. Graphics never
+change the physical positions or radii.
 
-## Choosing the default step
+## Choosing the step
 
-We compared one-day, six-hour, and one-hour steps over **1,825 days** (five
-365-day years), starting on **2026-01-01 TDB**. All runs used the same Sun and
-eight planets, local masses, and frozen NASA initial vectors. Positions and
-conservation errors were sampled at the same daily times.
+The default is **10 minutes**, with 5-minute and 2.5-minute options. Io's short
+orbit needs much smaller steps than the original planet-only simulation.
+Playback speed controls how many fixed steps run, not their size. Very high
+playback rates may be limited by the available CPU.
 
-The position difference is the three-dimensional distance from a **15-minute
-reference integration**, measured relative to the Sun. The largest sampled
-differences occurred for Mercury.
+A 30-day comparison starting at 2026-01-01 TDB gave these maximum sampled
+position differences relative to Jupiter, against a 2.5-minute integration:
 
-| Physics step | Largest position difference | Largest relative energy error | Run time |
-| --- | ---: | ---: | ---: |
-| 1 day | 12,542,124 km | 2.65 × 10⁻⁶ | 0.43 s |
-| 6 hours | 787,579 km | 1.68 × 10⁻⁷ | 0.76 s |
-| **1 hour (default)** | **20,552 km** | **4.67 × 10⁻⁹** | **2.88 s** |
+| Step | Io | Europa | Ganymede | Callisto |
+| --- | ---: | ---: | ---: | ---: |
+| 1 hour | 316,876 km | 61,147 km | 12,195 km | 1,959 km |
+| 10 minutes | 8,539 km | 1,600 km | 318 km | 51 km |
+| 5 minutes | 1,708 km | 320 km | 64 km | 10 km |
 
-The one-hour step substantially reduces accumulated orbital position error and
-is fast enough for the normal 30 simulated days per second on the benchmark
-machine. Six-hour and one-day steps remain available for higher playback rates.
-The physics step stays fixed as playback speed changes.
+These are numerical comparisons within this model, not errors against future
+NASA ephemerides. The finer integration also has error. Energy conservation
+alone does not guarantee accurate orbital phase. Smaller steps are preferable
+for close observation or longer runs.
 
-These results measure numerical convergence **within this model**, not agreement
-with NASA's future ephemerides. The reference also has numerical error: a
-30-minute run differed from the 15-minute run by up to 4,111 km. Energy conservation
-alone does not guarantee correct orbital phase. Local masses are unchanged, and
-moons, relativity, and other omitted forces also affect real-world accuracy.
+The model omits planetary oblateness (including Jupiter's J2), tides, relativity,
+collisions, and bodies outside the catalog. It cannot predict exact transit or
+eclipse times. Surface orientations are illustrative and tidal locking is not
+enforced.
 
-Run times include daily diagnostics and vary by computer. These measurements used
-CPython 3.10 and NumPy 2 on Linux x64. The [full report](physics-benchmark.json)
-contains per-body differences, momentum checks, and reference diagnostics.
+Moon trails sample every half hour into a separate bounded history. Planetary
+trails retain daily samples. Both end at the interpolated displayed position;
+moon trails follow the parent and are clipped to at most one revolution.
 
 ## Reproduce the checks
 
-After installing from source, run:
-
 ```bash
-python scripts/benchmark_physics.py --years 5 --output physics-benchmark.json
+python scripts/benchmark_physics.py --days 90 --output physics-benchmark.json
 python -m unittest discover -s tests -v
 ```
 
-The benchmark uses the original NASA API responses in
-[the test fixture](../tests/fixtures/nasa_horizons_2026-01-01.json), including the
-request settings and API provenance. It requires no network and supplies no
-offline data to the application.
+The benchmark compares 20-, 15-, and 10-minute steps against a 2.5-minute
+reference, with a separate 5-minute reference check. It samples the full system
+daily. Use `--years 3` for a longer comparison; this takes more time.
 
-Automated tests also check an inclined eccentric two-body orbit against the
-analytic Kepler solution, bounded energy error across ten orbits, three-year
-nine-body convergence, conservation of linear and angular momentum, and the
-original planar solver's trajectory embedded in 3D. Desktop checks cover loading,
-selection, following, labels, zoom, and trail rendering with 3D state.
+Automated checks cover 90-day full-system convergence, monthly parent-relative
+moon errors, and three-year Galilean orbital bounds and conservation at the
+default step. They also retain the analytic inclined two-body checks and original
+planar-solver regression. Desktop tests check grouping, selection, system framing,
+following, and rendering.
+
+The benchmark reads [frozen NASA responses](../tests/fixtures/nasa_horizons_2026-01-01.json)
+with request settings and provenance. These are test data, never an application
+fallback. The [older five-year report](physics-benchmark.json) covers only the
+original Sun and eight planets; it does not describe the expanded moon system.

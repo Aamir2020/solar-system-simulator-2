@@ -267,12 +267,12 @@ class MainWindow(QMainWindow):
         controls.addWidget(self.speed)
         controls.addWidget(label('STEP', 'eyebrow'))
         self.timestep = QComboBox()
-        for text, seconds in [('1 hour',3600),('6 hours',21600),('1 day',DAY)]:
+        for text, seconds in [('2.5 minutes',150),('5 minutes',300),('10 minutes',600)]:
             self.timestep.addItem(text,seconds)
         self.timestep.setCurrentIndex(self.timestep.findData(DEFAULT_DT))
         self.timestep.currentIndexChanged.connect(self._configure)
-        self.timestep.setToolTip('1 hour is the accuracy default. Larger steps allow faster playback '
-                                 'with more orbital error. Independent of playback speed.')
+        self.timestep.setToolTip('10 minutes is the default for the fast Jovian moons. '
+                                 'Smaller steps reduce orbital error. Independent of playback speed.')
         self.timestep.setAccessibleName('Integration timestep')
         controls.addWidget(self.timestep)
         controls.addStretch()
@@ -633,10 +633,11 @@ class MainWindow(QMainWindow):
             'SIMULATION\nSpace: play/pause · N: one step · R: restart\nCtrl+S: screenshot · F1: help\n\n'
             'SCIENCE\nNewtonian pairwise gravity and kick–drift–kick leapfrog. '
             'Three-dimensional physics and perspective rendering; '
-            'includes the Moon, Ceres, Pluto, and Charon; no collisions or relativity. Body textures rotate from elapsed '
+            'includes the Moon, Ceres, Pluto, Charon, and Jupiter’s four Galilean moons; '
+            'no collisions, tidal forces, planetary oblateness or relativity. Body textures rotate from elapsed '
             'simulation time using sidereal periods. '
-            'The default timestep is one hour. Use one hour or smaller for Charon. '
-            'Larger steps trade accuracy for speed. Tidal locking is not enforced.\n\n'
+            'The default timestep is ten minutes; smaller steps reduce error for the fast moons. '
+            'Tidal locking is not enforced.\n\n'
             'NASA initializes the state; subsequent motion is integrated locally. '
             'Dates are TDB calendar dates, not your local clock. Masses are local constants. '
             'Trails show simulated history. Enhanced visibility keeps dim planets discoverable; '
@@ -653,6 +654,7 @@ class MainWindow(QMainWindow):
             'Ceres: NASA/JPL-Caltech/UCLA/MPS/DLR/IDA, Dawn mosaic via USGS. '
             'Pluto: NASA/JHUAPL/SwRI, New Horizons color map. '
             'Charon: NASA/JHUAPL/SwRI, grayscale New Horizons mosaic via USGS. '
+            'Io, Europa, Ganymede and Callisto: NASA/JPL/USGS, Galileo and Voyager mosaics. '
             'Ceres, Pluto, and Charon retain dark unmapped regions. '
             'Body axes and initial texture phases are illustrative. The sky is a visual backdrop, '
             'not a calibrated star-chart overlay.\n\n'

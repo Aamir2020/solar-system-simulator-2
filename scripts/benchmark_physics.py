@@ -11,7 +11,7 @@ import numpy as np
 from solar_system_simulator.data.catalog import BODIES, DAY
 from solar_system_simulator.data.horizons import parameters, parse_vectors
 from solar_system_simulator.data.scenario import Scenario
-from solar_system_simulator.physics.system import G, State, energy, step
+from solar_system_simulator.physics.system import DEFAULT_DT, G, State, energy, step
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'tests/fixtures/nasa_horizons_2026-01-01.json'
 
@@ -92,11 +92,11 @@ def compare(trial, reference):
     }
 
 
-def benchmark(scenario, days=5 * 365):
-    reference = integrate(scenario.state, days, 900.)
-    reference_check = integrate(scenario.state, days, 1800.)
+def benchmark(scenario, days=90):
+    reference = integrate(scenario.state, days, DEFAULT_DT/4)
+    reference_check = integrate(scenario.state, days, DEFAULT_DT/2)
     trials = [compare(integrate(scenario.state, days, dt), reference)
-              for dt in (DAY, 21600., 3600.)]
+              for dt in (DEFAULT_DT*2, DEFAULT_DT*1.5, DEFAULT_DT)]
     return {
         'method': f'Fixed-step kick-drift-kick leapfrog, 3D Newtonian {len(BODIES)}-body gravity',
         'initial_vectors': 'tests/fixtures/nasa_horizons_2026-01-01.json',
@@ -109,33 +109,37 @@ def benchmark(scenario, days=5 * 365):
         'duration_days': days,
         'sampling_interval_days': 1,
         'scope': 'Numerical convergence within this model, not agreement with future NASA ephemerides. '
-                 'The Moon is included; other moons and relativity are excluded. '
+                 'All catalog bodies are included; tides, oblateness and relativity are excluded. '
                  'Conservation errors and position differences are sampled daily.',
         'environment': {'python': platform.python_version(), 'numpy': np.__version__,
                         'platform': f'{platform.system()} {platform.machine()}'},
         'reference': reference.diagnostics,
-        'reference_check_30_min_vs_15_min': compare(reference_check, reference),
+        'reference_check': compare(reference_check, reference),
         'timesteps': trials,
     }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--years', type=int, default=5, help='Number of 365-day years (default: 5)')
+    duration = parser.add_mutually_exclusive_group()
+    duration.add_argument('--years', type=int, help='Number of 365-day years')
+    duration.add_argument('--days', type=int, default=90, help='Duration in days (default: 90)')
     parser.add_argument('--output', type=Path, help='Also save the full JSON report')
     args = parser.parse_args()
-    if args.years <= 0:
-        parser.error('--years must be positive')
-    report = benchmark(load_scenario(), days=args.years * 365)
+    days = args.years*365 if args.years is not None else args.days
+    if days <= 0:
+        parser.error('Duration must be positive')
+    report = benchmark(load_scenario(), days=days)
     if args.output:
         args.output.write_text(json.dumps(report, indent=2) + '\n')
-    print(f"{report['duration_days']} days from {report['epoch_tdb']}, 15-minute reference")
-    print('Step       Max position difference (km)    Max relative energy error    Runtime (s)')
+    print(f"{report['duration_days']} days from {report['epoch_tdb']}, "
+          f"{report['reference']['dt_seconds']/60:g}-minute reference")
+    print('Step (min) Max position difference (km)    Max relative energy error    Runtime (s)')
     for row in report['timesteps']:
-        print(f"{row['dt_seconds'] / 3600:>4g} hours {row['max_sampled_heliocentric_position_error_km']:>27,.1f}"
+        print(f"{row['dt_seconds'] / 60:>10g} {row['max_sampled_heliocentric_position_error_km']:>27,.1f}"
               f" {row['max_sampled_relative_energy_error']:>28.3e} {row['runtime_seconds']:>14.2f}")
-    check = report['reference_check_30_min_vs_15_min']
-    print('30-minute / 15-minute reference difference: '
+    check = report['reference_check']
+    print('Half-step / quarter-step reference difference: '
           f"{check['max_sampled_heliocentric_position_error_km']:,.1f} km")
 
 

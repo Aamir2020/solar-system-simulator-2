@@ -18,6 +18,8 @@ class Snapshot:
     trail_times: np.ndarray
     published: float
     achieved_rate: float
+    moon_trails: np.ndarray | None = None
+    moon_trail_times: np.ndarray | None = None
 
 
 def readonly(array):
@@ -53,6 +55,10 @@ class SimulationRunner:
         self.history = deque([] if state is None else [state.positions.copy()], maxlen=trail_limit)
         self.history_times = deque([] if state is None else [state.elapsed], maxlen=trail_limit)
         self.last_sample = state.elapsed if state is not None else 0.
+        # Separate cadence preserves long planetary trails while resolving Io's orbit.
+        self.moon_history = deque(self.history, maxlen=trail_limit)
+        self.moon_history_times = deque(self.history_times, maxlen=trail_limit)
+        self.last_moon_sample = self.last_sample
         self.output = Queue(maxsize=2)
         self.errors = Queue()
         if state is not None:
@@ -94,6 +100,11 @@ class SimulationRunner:
             self.history_times.clear()
             self.history_times.append(self.state.elapsed)
             self.last_sample = state.elapsed
+            self.moon_history.clear()
+            self.moon_history.append(state.positions.copy())
+            self.moon_history_times.clear()
+            self.moon_history_times.append(state.elapsed)
+            self.last_moon_sample = state.elapsed
             self._publish(0)
             self.condition.notify()
             return self.generation
@@ -115,7 +126,8 @@ class SimulationRunner:
     def _publish(self, achieved_rate):
         snap = Snapshot(self.generation, self.state.elapsed, readonly(self.state.positions),
                         readonly(self.state.velocities), readonly(self.history),
-                        readonly(self.history_times), monotonic(), achieved_rate)
+                        readonly(self.history_times), monotonic(), achieved_rate,
+                        readonly(self.moon_history), readonly(self.moon_history_times))
         if self.output.full():
             try:
                 self.output.get_nowait()
@@ -142,6 +154,10 @@ class SimulationRunner:
                 try:
                     for _ in range(count):
                         step(self.state, self.dt)
+                        if self.state.elapsed - self.last_moon_sample >= 1800:
+                            self.moon_history.append(self.state.positions.copy())
+                            self.moon_history_times.append(self.state.elapsed)
+                            self.last_moon_sample = self.state.elapsed
                         if self.state.elapsed - self.last_sample >= 86400:
                             self.history.append(self.state.positions.copy())
                             self.history_times.append(self.state.elapsed)

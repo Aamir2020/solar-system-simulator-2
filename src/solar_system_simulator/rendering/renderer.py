@@ -108,7 +108,7 @@ class SceneRenderer:
         self.resources.clear()
 
     def draw(self, camera, positions, width, height, *, physical=False, effects=True,
-             stars=True, sky_brightness=.45, history=None, visibility='enhanced', elapsed=0.,
+             stars=True, sky_brightness=.45, history=None, moon_history=None, visibility='enhanced', elapsed=0.,
              exposure=1., shadows=True, trail_length=800):
         ctx = self.ctx
         ctx.fbo.depth_mask = True
@@ -140,8 +140,9 @@ class SceneRenderer:
         brightness = point_brightness(positions, camera.eye, enhanced=visibility == 'enhanced')
         centers = camera.to_view(positions)/camera.distance
         far = max(100., float(np.linalg.norm(centers, axis=1).max())*2 + 2)
-        if history is not None and len(history):
-            far = max(far, float(np.linalg.norm(history-camera.center, axis=-1).max())/camera.distance*2 + 2)
+        for samples in (history, moon_history):
+            if samples is not None and len(samples):
+                far = max(far, float(np.linalg.norm(samples-camera.center, axis=-1).max())/camera.distance*2 + 2)
         log_far = math.log2(1 + far)
         focal = (1/field[0], 1/field[1])
         program = self.body
@@ -242,13 +243,16 @@ class SceneRenderer:
                 atmosphere['opacity'].value = opacity
                 shadow_uniforms(atmosphere, index)
                 self.atmosphere_sphere.render()
-        if history is not None and len(history) >= 2:
+        if any(samples is not None and len(samples) >= 2 for samples in (history, moon_history)):
             self.trail['viewport'].value = (width, height)
             self.trail['focal'].value = focal
             self.trail['log_far'].value = log_far
             self.trail['exposure'].value = exposure
             for index, body in enumerate(BODIES):
-                path = history[:, index]
+                samples = moon_history if body.category == 'moon' and moon_history is not None else history
+                if samples is None or len(samples) < 2:
+                    continue
+                path = samples[:, index]
                 parent = PARENT_INDICES[index]
                 if parent is not None:
                     distance = np.linalg.norm(positions[index] - positions[parent])
@@ -256,11 +260,11 @@ class SceneRenderer:
                     if body.category == 'moon':
                         count = trail_length
                         # Carry historical lunar positions with the parent's current position.
-                        path = path - history[:, parent] + positions[parent]
+                        path = path - samples[:, parent] + positions[parent]
                         parent_centers = np.broadcast_to(positions[parent], path.shape)
                         path = orbit_trail(path[-count:], parent_centers[-count:])
                     else:
-                        path = orbit_trail(path[-count:], history[-count:, parent])
+                        path = orbit_trail(path[-count:], samples[-count:, parent])
                 else:
                     path = path[-trail_length:]
                 vertices = trail_vertices(camera, path, width, height)

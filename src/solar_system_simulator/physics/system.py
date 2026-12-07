@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import numpy as np
 
 G = 6.67430e-11
-DEFAULT_DT = 3600.0
+DEFAULT_DT = 600.0
 
 
 @dataclass

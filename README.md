@@ -43,9 +43,9 @@ On Windows, activate the environment with `.venv\Scripts\activate` instead.
 - Press **T** for the top-down view or **V** for the 3D view.
 - Press **Ctrl+S** to save a screenshot.
 
-Planet sizes are enlarged by default. The Sun, eight planets, Earth's Moon, Ceres, Pluto, and Charon participate in 3D gravity. NASA provides starting positions and velocities; Python calculates the motion after that. Collisions and relativity are not included. Body axes are illustrative, while surfaces rotate at their sidereal periods; tidal locking is not enforced. The skybox is a visual backdrop.
+Planet sizes are enlarged by default. The Sun, eight planets, Earth's Moon, Ceres, Pluto, Charon, and Jupiter's moons Io, Europa, Ganymede, and Callisto participate in 3D gravity. NASA provides starting positions and velocities; Python calculates the motion after that. Collisions, tides, planetary oblateness, and relativity are not included. Body axes are illustrative, while surfaces rotate at their sidereal periods; tidal locking is not enforced. The skybox is a visual backdrop.
 
-Use the default one-hour timestep or smaller for Charon's short orbit. Select Pluto or Charon and zoom out slightly to watch the pair.
+Select Jupiter and choose **View system** to explore its four major moons. Select Pluto or Charon to explore that pair.
 
 Moons appear beneath their parent in the explorer. Search for a moon or its parent, then choose **View system** to frame and follow the parent and its moons together. The inspector shows distance and speed relative to the parent as well as barycentric values.
 
@@ -57,7 +57,7 @@ that cast and receive shadows. Adjust sky brightness in the right panel.
 
 Zoom out to see planets shrink into colored points of light. The Sun becomes the largest, brightest white point. See [distant-body colors](docs/appearance.md) for the sources and display choices.
 
-The default physics step is **1 hour**. Larger steps allow faster playback with more orbital error.
+The default physics step is **10 minutes** to resolve the fast moons. Choose **5 minutes** or **2.5 minutes** for less numerical error. Playback speed is separate; lower it to watch individual moon orbits.
 
 ## Tests
 
@@ -81,5 +81,6 @@ Planet maps are by Solar System Scope / INOVE, under [CC BY 4.0](https://creativ
 Ceres uses a grayscale Dawn spacecraft mosaic from USGS, credited to NASA/JPL-Caltech/UCLA/MPS/DLR/IDA.
 Pluto uses a [New Horizons color map](https://science.nasa.gov/resource/pluto-global-color-map/), credited to NASA/JHUAPL/SwRI. Unmapped southern regions remain dark.
 Charon uses a [grayscale New Horizons mosaic from USGS](https://astrogeology.usgs.gov/search/map/charon_new_horizons_lorri_mvic_global_mosaic_300m), credited to NASA/JHUAPL/SwRI. Unmapped regions remain dark.
+Jupiter's four major moons use Galileo/Voyager mosaics from USGS, credited to NASA/JPL/USGS. Io uses a color composite; Europa, Ganymede, and Callisto use grayscale imagery.
 
 See [texture credits](src/solar_system_simulator/assets/textures/ATTRIBUTION.md).
