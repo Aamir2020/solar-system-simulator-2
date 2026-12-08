@@ -66,6 +66,7 @@ class MainWindow(QMainWindow):
         self.view.graphics_error.connect(self._graphics_error)
         self.body_list.setCurrentItem(self.body_items[PRIMARY_LIGHT_INDEX])
         self._restore_settings()
+        self._configure()
         self._show_source()
         self._set_data_controls(False)
         self.statusBar().showMessage('Choose an initial date and load NASA data to begin.')
@@ -258,12 +259,15 @@ class MainWindow(QMainWindow):
         controls.addSpacing(12)
         controls.addWidget(label('SPEED', 'eyebrow'))
         self.speed = QComboBox()
-        for text, days in [('1 day / sec',1),('10 days / sec',10),('30 days / sec',30),
+        for text, days in [('1 hour / sec',1/24),('6 hours / sec',.25),('12 hours / sec',.5),
+                           ('1 day / sec',1),('10 days / sec',10),('30 days / sec',30),
                            ('100 days / sec',100),('1 year / sec',365.25),('10 years / sec',3652.5)]:
             self.speed.addItem(text, days*DAY)
-        self.speed.setCurrentIndex(2)
+        self.speed.setCurrentIndex(0)
         self.speed.currentIndexChanged.connect(self._configure)
         self.speed.setAccessibleName('Playback speed')
+        self.speed.setToolTip('Simulated time per real second. Use 1 hour / sec to watch moons. '
+                              'Ctrl+[ slows down; Ctrl+] speeds up. The physics step stays unchanged.')
         controls.addWidget(self.speed)
         controls.addWidget(label('STEP', 'eyebrow'))
         self.timestep = QComboBox()
@@ -328,6 +332,8 @@ class MainWindow(QMainWindow):
         action(simulation,'Play / pause','Space',self._toggle_play)
         action(simulation,'Single step','N',self._step)
         action(simulation,'Restart','R',self._restart)
+        self.slower_action = action(simulation,'Slower playback','Ctrl+[',lambda: self._change_speed(-1))
+        self.faster_action = action(simulation,'Faster playback','Ctrl+]',lambda: self._change_speed(1))
         action(simulation,'Save screenshot…','Ctrl+S',self._screenshot)
         action(simulation,'Quit','Ctrl+Q',self.close)
         view = self.menuBar().addMenu('View')
@@ -343,6 +349,12 @@ class MainWindow(QMainWindow):
         action(help_menu,'Controls and scientific limits','F1',self._help)
 
     def _restore_settings(self):
+        try:
+            rate = float(self.settings.value('simulation/playback_rate', 3600.))
+        except (ValueError, TypeError):
+            rate = 3600.
+        index = self.speed.findData(rate)
+        self.speed.setCurrentIndex(index if index >= 0 else 0)
         for name, check in self.toggles.items():
             value = self.settings.value(f'display/{name}', check.isChecked(), type=bool)
             check.setChecked(value)
@@ -428,8 +440,14 @@ class MainWindow(QMainWindow):
         if self.view.selection is not None:
             self.view.focus_body(self.view.selection)
 
+    def _change_speed(self, direction):
+        self.speed.setCurrentIndex(max(0, min(self.speed.count()-1,
+                                             self.speed.currentIndex()+direction)))
+
     def _configure(self):
         self.runner.configure(rate=float(self.speed.currentData()), dt=float(self.timestep.currentData()))
+        self.slower_action.setEnabled(self.speed.currentIndex() > 0)
+        self.faster_action.setEnabled(self.speed.currentIndex() < self.speed.count()-1)
 
     def _set_data_controls(self, enabled):
         for control in (self.play_button, self.step_button, self.restart_button):
@@ -631,6 +649,8 @@ class MainWindow(QMainWindow):
             'the parent and its moons. The inspector includes parent-relative distance and speed.\n'
             'H: home · T: top-down · V: 3D view\nF: follow · I: inspector · F11: fullscreen\n\n'
             'SIMULATION\nSpace: play/pause · N: one step · R: restart\nCtrl+S: screenshot · F1: help\n\n'
+            'Ctrl+[: slower playback · Ctrl+]: faster playback\n'
+            'Speed is simulated time per real second. Start with 1 hour / sec to watch moons.\n\n'
             'SCIENCE\nNewtonian pairwise gravity and kick–drift–kick leapfrog. '
             'Three-dimensional physics and perspective rendering; '
             'includes the Moon, Ceres, Pluto, Charon, and Jupiter’s four Galilean moons; '
@@ -671,5 +691,6 @@ class MainWindow(QMainWindow):
         self.settings.setValue('display/sky_brightness',self.sky_slider.value())
         self.settings.setValue('display/exposure_compensation', self.exposure_slider.value())
         self.settings.setValue('display/visibility',self.view.visibility)
+        self.settings.setValue('simulation/playback_rate', float(self.speed.currentData()))
         self.settings.setValue('window/geometry',self.saveGeometry())
         super().closeEvent(event)

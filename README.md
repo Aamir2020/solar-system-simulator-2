@@ -41,6 +41,7 @@ On Windows, activate the environment with `.venv\Scripts\activate` instead.
 - Use automatic exposure to dim bright solar views, or adjust exposure compensation manually.
 - Press **Space** to pause, **H** to reset the camera, and **F1** for help.
 - Press **T** for the top-down view or **V** for the 3D view.
+- Start at **1 hour / sec** to watch moon orbits. Use **Ctrl+[** / **Ctrl+]** to slow down or speed up; your choice is remembered.
 - Press **Ctrl+S** to save a screenshot.
 
 Planet sizes are enlarged by default. The Sun, eight planets, Earth's Moon, Ceres, Pluto, Charon, and Jupiter's moons Io, Europa, Ganymede, and Callisto participate in 3D gravity. NASA provides starting positions and velocities; Python calculates the motion after that. Collisions, tides, planetary oblateness, and relativity are not included. Body axes are illustrative, while surfaces rotate at their sidereal periods; tidal locking is not enforced. The skybox is a visual backdrop.

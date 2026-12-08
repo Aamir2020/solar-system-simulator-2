@@ -46,7 +46,7 @@ class SimulationRunner:
         self.condition = Condition()
         self.state = state.copy() if state is not None else None
         self.dt = dt
-        self.rate = 30 * 86400.0
+        self.rate = 3600.0
         self.paused = True
         self.generation = 0
         self.stopping = False
