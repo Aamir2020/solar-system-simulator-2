@@ -41,6 +41,20 @@ class StepBudget:
         return count
 
 
+class PlaybackMeter:
+    """Measure simulated progress over wall time, including idle time between steps."""
+    def reset(self, elapsed, now):
+        self.elapsed, self.started = elapsed, now
+        self.rate = 0.
+
+    def sample(self, elapsed, now):
+        wall = now-self.started
+        if wall >= 1.:
+            self.rate = max(0., elapsed-self.elapsed)/wall
+            self.elapsed, self.started = elapsed, now
+        return self.rate
+
+
 class SimulationRunner:
     def __init__(self, state: State | None = None, dt=DEFAULT_DT, trail_limit=1500):
         self.condition = Condition()
@@ -52,6 +66,8 @@ class SimulationRunner:
         self.stopping = False
         self.single_steps = 0
         self.budget = StepBudget()
+        self.meter = PlaybackMeter()
+        self.meter.reset(0. if state is None else state.elapsed, monotonic())
         self.history = deque([] if state is None else [state.positions.copy()], maxlen=trail_limit)
         self.history_times = deque([] if state is None else [state.elapsed], maxlen=trail_limit)
         self.last_sample = state.elapsed if state is not None else 0.
@@ -79,6 +95,7 @@ class SimulationRunner:
             if dt is not None:
                 self.dt = dt
             self.budget.debt = 0
+            self.meter.reset(0. if self.state is None else self.state.elapsed, monotonic())
             self.condition.notify()
 
     def single_step(self):
@@ -87,12 +104,14 @@ class SimulationRunner:
                 return
             self.paused = True
             self.single_steps = min(self.single_steps + 1, 10)
+            self.meter.reset(self.state.elapsed, monotonic())
             self.condition.notify()
 
     def reset(self, state):
         with self.condition:
             self.state = state.copy()
             self.generation += 1
+            self.meter.reset(state.elapsed, monotonic())
             self.budget.debt = 0
             self.single_steps = 0
             self.history.clear()
@@ -150,7 +169,6 @@ class SimulationRunner:
                 self.single_steps = 0
                 if self.state is None or not count:
                     continue
-                started = monotonic()
                 try:
                     for _ in range(count):
                         step(self.state, self.dt)
@@ -162,7 +180,7 @@ class SimulationRunner:
                             self.history.append(self.state.positions.copy())
                             self.history_times.append(self.state.elapsed)
                             self.last_sample = self.state.elapsed
-                    achieved = count * self.dt / max(wall, monotonic() - started, 1e-6)
+                    achieved = 0. if self.paused else self.meter.sample(self.state.elapsed, monotonic())
                     self._publish(achieved)
                 except (ValueError, FloatingPointError) as exc:
                     self.paused = True

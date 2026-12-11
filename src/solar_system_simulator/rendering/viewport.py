@@ -13,6 +13,7 @@ from .appearance import adapt_exposure, exposure_target
 from .camera import Camera, pick_body
 from .labels import visible_labels
 from .overlay import TextOverlay
+from .playback import playback_status
 from .renderer import SceneRenderer
 from .scene import body_layout, pick_sphere, trail_history
 
@@ -40,6 +41,8 @@ class Viewport(QOpenGLWidget):
         self.visibility = 'enhanced'
         self.trail_length = 800
         self.paused = True
+        self.playback_target = 3600.
+        self.playback_since = monotonic()
         self.last_frame = monotonic()
         self.fps = 0.0
         self.frames = 0
@@ -288,7 +291,8 @@ class Viewport(QOpenGLWidget):
         painter.setPen(QColor(COLORS['muted']))
         painter.drawText(22, 30, 'SOLAR SYSTEM SIMULATOR')
         if self.snapshot is not None and not self.paused:
-            painter.drawText(22, 50, f'Achieved {self.snapshot.achieved_rate / 86400:,.1f} simulated days / second')
+            painter.drawText(22, 50, playback_status(
+                self.snapshot, self.playback_target, self.playback_since, monotonic()))
         radii = 'Physical radii' if self.effective_physical else 'Enlarged body radii'
         visibility = 'Realistic visibility' if self.visibility == 'realistic' else 'Enhanced visibility'
         mode = ('Top-down view' if abs(self.camera.pitch-math.pi/2) < 1e-6 else '3D view')

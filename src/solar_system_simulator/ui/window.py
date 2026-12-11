@@ -446,6 +446,8 @@ class MainWindow(QMainWindow):
 
     def _configure(self):
         self.runner.configure(rate=float(self.speed.currentData()), dt=float(self.timestep.currentData()))
+        self.view.playback_target = float(self.speed.currentData())
+        self.view.playback_since = monotonic()
         self.slower_action.setEnabled(self.speed.currentIndex() > 0)
         self.faster_action.setEnabled(self.speed.currentIndex() < self.speed.count()-1)
 
@@ -457,6 +459,7 @@ class MainWindow(QMainWindow):
         paused = paused or self.scenario is None
         self.runner.configure(paused=paused)
         self.view.paused = paused
+        self.view.playback_since = monotonic()
         if not paused:
             self.view.set_follow(self.view.selection is not None)
         self.play_button.setText('▶  Play' if paused else 'Ⅱ  Pause')
@@ -651,6 +654,8 @@ class MainWindow(QMainWindow):
             'SIMULATION\nSpace: play/pause · N: one step · R: restart\nCtrl+S: screenshot · F1: help\n\n'
             'Ctrl+[: slower playback · Ctrl+]: faster playback\n'
             'Speed is simulated time per real second. Start with 1 hour / sec to watch moons.\n\n'
+            'The viewport compares actual and target speed. Below target means playback '
+            'is running slower than requested; the physics step stays unchanged.\n\n'
             'SCIENCE\nNewtonian pairwise gravity and kick–drift–kick leapfrog. '
             'Three-dimensional physics and perspective rendering; '
             'includes the Moon, Ceres, Pluto, Charon, and Jupiter’s four Galilean moons; '

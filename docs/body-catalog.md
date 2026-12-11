@@ -1,13 +1,14 @@
 # Body catalog
 
-The catalog currently includes the Sun, eight planets, Earth's Moon, and Ceres. Lunar
+The catalog currently includes the Sun, eight planets, Earth's Moon, Ceres, Pluto,
+Charon, Io, Europa, Ganymede, and Callisto (17 bodies). Lunar
 mass, radius, albedo, and rotation period follow the
 [NASA Moon fact sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html).
 The Moon uses Horizons target 301 and the same barycentric frame as the planets.
 Its surface orientation is illustrative, not a calibrated lunar attitude model.
 Its history is translated with Earth's current position before clipping to one
-revolution, so the displayed lunar trail follows Earth. Daily trail sampling
-limits the detail of this short orbit. Eclipse shadows model geometric blockage;
+revolution, so the displayed lunar trail follows Earth. Moons use a separate
+half-hour trail history; planets retain daily history. Eclipse shadows model geometric blockage;
 Earth's atmospheric refraction and the red appearance of lunar eclipses are absent.
 
 Ceres uses Horizons target **2000001**, not the ambiguous bare ID 1. Its
